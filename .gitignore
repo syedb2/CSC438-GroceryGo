@@ -1,0 +1,13 @@
+# Android Studio and Gradle files generated on each computer
+*.iml
+.idea/
+.gradle/
+.kotlin/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+*.jks
+*.keystore

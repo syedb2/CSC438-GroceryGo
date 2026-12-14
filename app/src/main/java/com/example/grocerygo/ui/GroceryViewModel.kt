@@ -1,0 +1,66 @@
+package com.example.grocerygo.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.grocerygo.data.GroceryItem
+import com.example.grocerygo.data.GroceryRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+data class GroceryUiState(
+    val items: List<GroceryItem> = emptyList(),
+    val loading: Boolean = true,
+    val loadFailed: Boolean = false
+) {
+    val totalCents: Long get() = items.sumOf { it.totalCents }
+    val purchasedCount: Int get() = items.count { it.purchased }
+}
+
+class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() {
+    val uiState = repository.getAllItems()
+        .map { GroceryUiState(items = it, loading = false) }
+        .catch { emit(GroceryUiState(loading = false, loadFailed = true)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GroceryUiState())
+
+    var busy by mutableStateOf(false)
+        private set
+    var writeFailed by mutableStateOf(false)
+        private set
+
+    fun save(input: ItemInput, original: GroceryItem? = null, onSaved: () -> Unit) {
+        if (!input.isValid) return
+        val item = input.toItem(original?.id ?: 0, original?.purchased ?: false)
+        perform(onSaved) {
+            if (original == null) repository.insert(item) else repository.update(item)
+        }
+    }
+
+    fun setPurchased(item: GroceryItem, purchased: Boolean) = perform {
+        repository.setPurchased(item.id, purchased)
+    }
+
+    fun delete(item: GroceryItem, onDeleted: () -> Unit) = perform(onDeleted) { repository.delete(item) }
+    fun dismissError() { writeFailed = false }
+
+    private fun perform(onSuccess: () -> Unit = {}, operation: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        writeFailed = false
+        viewModelScope.launch {
+            try {
+                operation()
+                onSuccess() // Navigate only after the database write succeeds.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                writeFailed = true
+            } finally {
+                busy = false
+            }
+        }
+    }
+}

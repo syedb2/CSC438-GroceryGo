@@ -1,0 +1,49 @@
+package com.example.grocerygo.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.grocerygo.R
+
+@Composable
+fun ItemForm(initial: ItemInput = ItemInput(), busy: Boolean, saveLabel: String, onSave: (ItemInput) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial.name) }
+    var quantity by rememberSaveable { mutableStateOf(initial.quantity) }
+    var price by rememberSaveable { mutableStateOf(initial.price) }
+    var attempted by rememberSaveable { mutableStateOf(false) }
+    val input = ItemInput(name, quantity, price)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedTextField(value = name, onValueChange = { name = it },
+            label = { Text(stringResource(R.string.item_name)) }, singleLine = true, enabled = !busy,
+            isError = attempted && !input.nameValid,
+            supportingText = { if (attempted && !input.nameValid) Text(stringResource(R.string.name_error)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().testTag("name"))
+        OutlinedTextField(value = quantity, onValueChange = { quantity = it },
+            label = { Text(stringResource(R.string.quantity)) }, singleLine = true, enabled = !busy,
+            isError = attempted && !input.quantityValid,
+            supportingText = { if (attempted && !input.quantityValid) Text(stringResource(R.string.quantity_error)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().testTag("quantity"))
+        OutlinedTextField(value = price, onValueChange = { price = it },
+            label = { Text(stringResource(R.string.unit_price)) }, singleLine = true, enabled = !busy,
+            isError = attempted && !input.priceValid,
+            supportingText = { if (attempted && !input.priceValid) Text(stringResource(R.string.price_error)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth().testTag("price"))
+        if (input.isValid) Text(stringResource(R.string.item_total, money(input.toItem().totalCents)),
+            style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { attempted = true; if (input.isValid) onSave(input) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("save")) {
+            Text(if (busy) stringResource(R.string.saving) else saveLabel)
+        }
+    }
+}

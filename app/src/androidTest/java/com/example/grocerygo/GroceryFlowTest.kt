@@ -1,0 +1,92 @@
+package com.example.grocerygo
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.grocerygo.data.GroceryDatabase
+import com.example.grocerygo.data.GroceryItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class GroceryFlowTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Before fun clearTestGroceries() = runBlocking {
+        val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
+        dao.getAllItems().first().forEach { dao.delete(it) }
+    }
+
+    private fun waitText(text: String) {
+        ui.waitUntil(10000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun add(name: String, quantity: String, price: String) {
+        ui.onNodeWithText("Add item").performClick()
+        ui.onNodeWithTag("name").performTextReplacement(name)
+        ui.onNodeWithTag("quantity").performTextReplacement(quantity)
+        ui.onNodeWithTag("price").performTextReplacement(price)
+        ui.onNodeWithTag("save").performScrollTo().performClick()
+        waitText(name)
+    }
+
+    @Test fun completeGroceryWorkflow() {
+        waitText("Your list is ready to start")
+        ui.onNodeWithText("$0.00").assertExists()
+        ui.onNodeWithText("Add item").performClick()
+        ui.onNodeWithTag("save").performScrollTo().performClick()
+        ui.onNodeWithText("Enter a name with 1–80 characters.").assertExists()
+        ui.onNodeWithTag("name").performTextReplacement("Invalid item")
+        ui.onNodeWithTag("quantity").performTextReplacement("0")
+        ui.onNodeWithTag("price").performTextReplacement("-2")
+        ui.onNodeWithTag("save").performScrollTo().performClick()
+        ui.onNodeWithText("Enter a whole quantity from 1 to 9999.").assertExists()
+        ui.onNodeWithText("Enter 0–999999.99 with up to 2 decimal places.").assertExists()
+        ui.onNodeWithText("Back").performClick()
+        add("Milk", "2", "3.25")
+        add("Bread", "1", "2.50")
+        waitText("$9.00")
+        ui.onNodeWithText("Milk").performClick()
+        ui.onNodeWithText("Item Details").assertExists()
+        ui.onNodeWithText("Edit item").performClick()
+        ui.onNodeWithTag("quantity").performTextReplacement("7")
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("2").assertExists()
+        ui.onNodeWithText("Edit item").performClick()
+        ui.onNodeWithTag("quantity").performTextReplacement("3")
+        ui.onNodeWithTag("price").performTextReplacement("3.00")
+        ui.onNodeWithTag("save").performScrollTo().performClick()
+        waitText("$9.00")
+        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithText("Back").performClick()
+        waitText("$11.50")
+        ui.onNodeWithContentDescription("Purchased: Milk").assertIsOn()
+        ui.activityRule.scenario.recreate()
+        waitText("$11.50")
+        ui.onNodeWithContentDescription("Purchased: Milk").assertIsOn()
+        ui.onNodeWithContentDescription("Purchased: Milk").performClick()
+        ui.waitUntil(10000) { runCatching { ui.onNodeWithContentDescription("Purchased: Milk").assertIsOff(); true }.getOrDefault(false) }
+        ui.onNodeWithText("Bread").performClick()
+        ui.onNodeWithText("Delete item").performClick()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithText("Bread").assertExists()
+        ui.onNodeWithText("Delete item").performClick()
+        ui.onNodeWithText("Delete", useUnmergedTree = true).performClick()
+        waitText("$9.00")
+        ui.onNodeWithText("Bread").assertDoesNotExist()
+    }
+    @Test fun longListScrollsToOldestItem() {
+        runBlocking {
+            val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
+            for (i in 1..18) dao.insert(GroceryItem(name = "Test item $i", quantity = 1, priceCents = 100))
+        }
+        waitText("$18.00")
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(17)
+        ui.onNodeWithText("Test item 1").assertIsDisplayed()
+    }
+
+}

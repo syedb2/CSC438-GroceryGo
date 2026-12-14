@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">GroceryGo</string>
+    <string name="add_item">Add item</string>
+    <string name="total_cost">Total grocery cost</string>
+    <string name="includes_purchased">All items, including purchased items</string>
+    <string name="my_list">My grocery list</string>
+    <string name="purchased_count">%1$d / %2$d purchased</string>
+    <string name="item_summary">%1$d × %2$s each</string>
+    <string name="purchased">Purchased</string>
+    <string name="purchased_item">Purchased: %1$s</string>
+    <string name="empty_title">Your list is ready to start</string>
+    <string name="empty_hint">Tap Add item to plan your next grocery trip.</string>
+    <string name="load_error">Could not load groceries. Please close and reopen the app.</string>
+    <string name="write_error">Could not save the change. Please try again.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="item_name">Item name</string>
+    <string name="quantity">Quantity</string>
+    <string name="unit_price">Unit price ($)</string>
+    <string name="name_error">Enter a name with 1–80 characters.</string>
+    <string name="quantity_error">Enter a whole quantity from 1 to 9999.</string>
+    <string name="price_error">Enter 0–999999.99 with up to 2 decimal places.</string>
+    <string name="item_total">Item total: %1$s</string>
+    <string name="saving">Saving…</string>
+    <string name="back">Back</string>
+    <string name="add_hint">Add a name, quantity and unit price in US dollars.</string>
+    <string name="save_item">Save item</string>
+    <string name="item_details">Item Details</string>
+    <string name="edit_item">Edit item</string>
+    <string name="save_changes">Save changes</string>
+    <string name="cancel">Cancel</string>
+    <string name="not_found">This item is no longer available.</string>
+    <string name="line_total">Item total</string>
+    <string name="delete_item">Delete item</string>
+    <string name="delete_title">Delete this item?</string>
+    <string name="delete_message">Remove %1$s from your grocery list?</string>
+    <string name="delete_confirm">Delete</string>
+</resources>

@@ -1,0 +1,47 @@
+package com.example.grocerygo.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+import com.example.grocerygo.R
+
+@Composable
+fun GroceryApp(model: GroceryViewModel) {
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val nav = rememberNavController()
+    Column(Modifier.fillMaxSize()) {
+        if (model.writeFailed) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp)) {
+                Text(stringResource(R.string.write_error), Modifier.weight(1f))
+                TextButton(onClick = model::dismissError) { Text(stringResource(R.string.dismiss)) }
+            }
+        }
+        NavHost(navController = nav, startDestination = "home", modifier = Modifier.weight(1f)) {
+            composable("home") {
+                HomeScreen(state, model.busy,
+                    onAdd = { nav.navigate("add") { launchSingleTop = true } },
+                    onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
+                    onPurchased = model::setPurchased)
+            }
+            composable("add") {
+                AddItemScreen(model.busy, onBack = { nav.popBackStack() },
+                    onSave = { model.save(it) { nav.popBackStack() } })
+            }
+            composable("details/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { entry ->
+                val item = state.items.find { it.id == entry.arguments?.getInt("id") }
+                DetailsScreen(item, state.loading, model.busy,
+                    onBack = { nav.popBackStack() },
+                    onSave = { input, done -> model.save(input, item, done) },
+                    onPurchased = { checked -> item?.let { model.setPurchased(it, checked) } },
+                    onDelete = { item?.let { model.delete(it) { nav.popBackStack() } } })
+            }
+        }
+    }
+}
