@@ -27,16 +27,23 @@ fun GroceryApp(model: GroceryViewModel) {
         NavHost(navController = nav, startDestination = "home", modifier = Modifier.weight(1f)) {
             composable("home") {
                 HomeScreen(state, model.busy,
-                    onAdd = { nav.navigate("add") { launchSingleTop = true } },
+                    onAdd = { scan -> nav.navigate("add?scan=$scan") { launchSingleTop = true } },
                     onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
                     onPurchased = model::setPurchased, onBudget = model::setBudget,
                     onNextTrip = model::startNextTrip, writeFailed = model.writeFailed,
                     recentlyDeleted = model.recentlyDeleted, onRestoreDeleted = model::restoreDeleted,
                     onDismissDeleted = model::dismissDeleted)
             }
-            composable("add") {
-                AddItemScreen(model.busy, onBack = { nav.popBackStack() },
-                    onSave = { model.save(it) { nav.popBackStack() } })
+            composable("add?scan={scan}", arguments = listOf(navArgument("scan") {
+                type = NavType.BoolType
+                defaultValue = false
+            })) { entry ->
+                AddItemScreen(
+                    model.busy,
+                    openScanner = entry.arguments?.getBoolean("scan") == true,
+                    onBack = { nav.popBackStack() },
+                    onSave = { model.save(it) { nav.popBackStack() } }
+                )
             }
             composable("details/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { entry ->
                 val item = state.items.find { it.id == entry.arguments?.getInt("id") }

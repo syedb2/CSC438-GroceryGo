@@ -21,6 +21,7 @@ fun ItemForm(
     busy: Boolean,
     saveLabel: String,
     allowScan: Boolean = false,
+    openScanner: Boolean = false,
     onSave: (ItemInput) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(initial.name) }
@@ -40,7 +41,7 @@ fun ItemForm(
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (allowScan) {
-            PriceTagScanner(disabled = busy, onProcessing = { scanning = it }) { suggestion ->
+            PriceTagScanner(disabled = busy, openPickerOnEntry = openScanner, onProcessing = { scanning = it }) { suggestion ->
                 suggestion.name?.let { name = it }
                 suggestion.price?.let { price = it }
                 attempted = false

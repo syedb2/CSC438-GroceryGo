@@ -35,6 +35,20 @@ class GroceryFlowTest {
         waitText(name)
     }
 
+    @Test fun homeScanShortcutOpensPhotoChoicesWithoutCreatingAnItem() {
+        waitText("Your list is ready to start")
+        ui.onNodeWithText("Scan price tag").performClick()
+        ui.onNodeWithText("Take photo").assertIsDisplayed()
+        ui.onNodeWithText("Choose image").assertIsDisplayed()
+        ui.onNodeWithText("Back").assertExists()
+        androidx.test.espresso.Espresso.pressBack()
+        ui.onNodeWithText("Choose image").assertDoesNotExist()
+        ui.onNodeWithText("Scan a price tag").assertIsDisplayed()
+        ui.onNodeWithText("Back").performClick()
+        waitText("Your list is ready to start")
+        ui.onNodeWithText("$0.00").assertExists()
+    }
+
     @Test fun completeGroceryWorkflow() {
         waitText("Your list is ready to start")
         ui.onNodeWithText("$0.00").assertExists()

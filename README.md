@@ -1,4 +1,4 @@
-# GroceryGo 2.3
+# GroceryGo 2.4
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
@@ -34,7 +34,7 @@ On Windows use `gradlew.bat`. Start a dedicated test emulator before running the
 
 ## Try the price-tag scanner
 
-Open **Add item → Scan a price tag**, then take a clear photo of one label or pick the [sample price tag](docs/GroceryGo_Sample_Price_Tag.jpg) from your device. The expected draft is **ROLLED OATS** at **$4.79**. The scanner leaves the quantity editable and does not add anything automatically. Enter the price yourself if a label shows several prices, a multi-buy offer or a per-weight rate.
+Tap **Scan price tag** beside **Add item** on Home, then take a clear photo of one label or pick the [sample price tag](docs/GroceryGo_Sample_Price_Tag.jpg) from your device. The expected draft is **ROLLED OATS** at **$4.79**. The scanner leaves the quantity editable and does not add anything automatically. Enter the price yourself if a label shows several prices, a multi-buy offer or a per-weight rate.
 
 The app bundles the Latin-script model from [ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android). Android’s [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker) limits access to the image you choose. Camera captures use a temporary app cache file. Recognition works on the device without an internet connection.
 
@@ -52,7 +52,7 @@ Prices come from manual entry or a scanned tag you review. The estimate excludes
 
 ## Verification
 
-The December 14 build passed all 10 JVM tests. All 8 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery and on-device recognition of a sample price tag.
+The December 14 build passed all 10 JVM tests. All 9 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery, the Home scan shortcut and on-device recognition of a sample price tag.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 

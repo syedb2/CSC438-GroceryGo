@@ -23,13 +23,14 @@ import kotlinx.coroutines.CancellationException
 @Composable
 internal fun PriceTagScanner(
     disabled: Boolean,
+    openPickerOnEntry: Boolean,
     onProcessing: (Boolean) -> Unit,
     onSuggestion: (PriceTag) -> Unit
 ) {
     val context = LocalContext.current
     val suggest by rememberUpdatedState(onSuggestion)
     val processing by rememberUpdatedState(onProcessing)
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(openPickerOnEntry) }
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     var source by rememberSaveable { mutableStateOf<Uri?>(null) }
     var message by rememberSaveable { mutableIntStateOf(0) }

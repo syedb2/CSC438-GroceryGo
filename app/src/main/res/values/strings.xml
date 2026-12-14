@@ -52,6 +52,7 @@
     <string name="quantity_error">Enter a whole quantity from 1 to 9999.</string>
     <string name="price_error">Enter 0–999999.99 with up to 2 decimal places.</string>
     <string name="item_total">Item total: %1$s</string>
+    <string name="scan_shortcut">Scan price tag</string>
     <string name="scan_price_tag">Scan a price tag</string>
     <string name="scan_camera">Take photo</string>
     <string name="scan_gallery">Choose image</string>

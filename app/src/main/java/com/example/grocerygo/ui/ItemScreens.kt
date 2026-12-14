@@ -36,10 +36,10 @@ fun ItemPage(title: String, busy: Boolean, onBack: () -> Unit, content: @Composa
 }
 
 @Composable
-fun AddItemScreen(busy: Boolean, onBack: () -> Unit, onSave: (ItemInput) -> Unit) {
+fun AddItemScreen(busy: Boolean, openScanner: Boolean, onBack: () -> Unit, onSave: (ItemInput) -> Unit) {
     ItemPage(stringResource(R.string.add_item), busy, onBack) {
         Text(stringResource(R.string.add_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ItemForm(busy = busy, saveLabel = stringResource(R.string.save_item), allowScan = true, onSave = onSave)
+        ItemForm(busy = busy, saveLabel = stringResource(R.string.save_item), allowScan = true, openScanner = openScanner, onSave = onSave)
     }
 }
 

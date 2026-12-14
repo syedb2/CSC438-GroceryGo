@@ -57,7 +57,7 @@ private enum class GrocerySort(@param:StringRes val label: Int) {
 fun HomeScreen(
     state: GroceryUiState,
     busy: Boolean,
-    onAdd: () -> Unit,
+    onAdd: (Boolean) -> Unit,
     onDetails: (Int) -> Unit,
     onPurchased: (GroceryItem, Boolean) -> Unit,
     onBudget: (Long?, () -> Unit) -> Unit,
@@ -83,6 +83,12 @@ fun HomeScreen(
     }
     val visibleItems = sort.apply(filteredItems.filter { it.name.contains(search.trim(), ignoreCase = true) })
     val colors = MaterialTheme.colorScheme
+
+    fun openAdd(scan: Boolean) {
+        filter = GroceryFilter.All
+        search = ""
+        onAdd(scan)
+    }
 
     Scaffold(
         topBar = {
@@ -121,18 +127,23 @@ fun HomeScreen(
                     recentlyDeleted?.let {
                         RecentlyDeletedNotice(it.name, busy, onRestoreDeleted, onDismissDeleted)
                     }
-                    Button(
-                        onClick = {
-                            filter = GroceryFilter.All
-                            search = ""
-                            onAdd()
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
-                            .fillMaxWidth().heightIn(min = 52.dp)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("+", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+                        FilledTonalButton(
+                            onClick = { openAdd(scan = true) },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                        ) {
+                            Text(stringResource(R.string.scan_shortcut))
+                        }
+                        Button(
+                            onClick = { openAdd(scan = false) },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                        ) {
                             Text(stringResource(R.string.add_item))
                         }
                     }
