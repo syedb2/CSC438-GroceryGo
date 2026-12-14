@@ -8,9 +8,9 @@ GroceryGo is an offline Android app for planning a grocery trip, tracking what i
 - Search by item name, compare the total to a saved trip budget, or share the checklist through Android’s share sheet.
 - Close and reopen the app to find the saved list and purchased status.
 
-Preview from the Android emulator. GroceryGo follows the system light or dark theme.
+GroceryGo follows the system light or dark theme.
 
-<img src="docs/grocerygo-home.png" width="280" alt="GroceryGo trip list, estimated total, budget and filters">
+<img src="docs/grocerygo-home.png" width="245" alt="GroceryGo trip list in light mode"> <img src="docs/grocerygo-dark.png" width="245" alt="GroceryGo trip list in dark mode">
 
 ## Run in Android Studio
 
@@ -38,6 +38,12 @@ On Windows use `gradlew.bat`. Start a dedicated test emulator before running the
 | Input validation | Validates whole quantities and prices with up to two decimals. Unit prices are kept as integer cents and the total sums quantity × unit price across all items. |
 
 Prices are entered manually. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
+
+## Verification
+
+The December 14 build passed all five JVM unit tests. All five instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 13 warnings. The emulator suite covers the shopping flow, scrolling, filters, search, the trip budget, Room persistence and the database upgrade from v1 to v2.
+
+The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 
 ## Team
 
