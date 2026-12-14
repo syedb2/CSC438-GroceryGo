@@ -11,6 +11,7 @@ interface GroceryRepository {
     suspend fun update(item: GroceryItem)
     suspend fun delete(item: GroceryItem)
     suspend fun setPurchased(id: Int, purchased: Boolean)
+    suspend fun resetPurchased()
 }
 
 class OfflineGroceryRepository(private val dao: GroceryDao) : GroceryRepository {
@@ -25,4 +26,5 @@ class OfflineGroceryRepository(private val dao: GroceryDao) : GroceryRepository 
     }
     override suspend fun delete(item: GroceryItem) = dao.delete(item)
     override suspend fun setPurchased(id: Int, purchased: Boolean) = dao.setPurchased(id, purchased)
+    override suspend fun resetPurchased() = dao.resetPurchased()
 }

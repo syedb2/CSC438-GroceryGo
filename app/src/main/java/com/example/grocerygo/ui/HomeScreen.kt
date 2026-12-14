@@ -24,17 +24,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
 import com.example.grocerygo.data.GroceryItem
+import java.util.Locale
 
 private enum class GroceryFilter(@param:StringRes val label: Int) {
     All(R.string.filter_all),
     ToBuy(R.string.filter_to_buy),
     Purchased(R.string.purchased)
+}
+
+private enum class GrocerySort(@param:StringRes val label: Int) {
+    Newest(R.string.sort_newest),
+    Name(R.string.sort_name),
+    Cost(R.string.sort_cost);
+
+    fun apply(items: List<GroceryItem>): List<GroceryItem> = when (this) {
+        Newest -> items
+        Name -> items.sortedBy { it.name.lowercase(Locale.ROOT) }
+        Cost -> items.sortedByDescending { it.totalCents }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -46,9 +60,13 @@ fun HomeScreen(
     onDetails: (Int) -> Unit,
     onPurchased: (GroceryItem, Boolean) -> Unit,
     onBudget: (Long?, () -> Unit) -> Unit,
-    budgetWriteFailed: Boolean = false
+    onNextTrip: (() -> Unit) -> Unit,
+    writeFailed: Boolean = false
 ) {
     var editingBudget by rememberSaveable { mutableStateOf(false) }
+    var confirmingNextTrip by rememberSaveable { mutableStateOf(false) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf(GrocerySort.Newest) }
     var search by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -59,9 +77,7 @@ fun HomeScreen(
         GroceryFilter.ToBuy -> state.items.filterNot { it.purchased }
         GroceryFilter.Purchased -> state.items.filter { it.purchased }
     }
-    val visibleItems = if (search.isBlank()) filteredItems else {
-        filteredItems.filter { it.name.contains(search.trim(), ignoreCase = true) }
-    }
+    val visibleItems = sort.apply(filteredItems.filter { it.name.contains(search.trim(), ignoreCase = true) })
     val colors = MaterialTheme.colorScheme
 
     Scaffold(
@@ -125,7 +141,7 @@ fun HomeScreen(
                 state.loadFailed -> item { Text(stringResource(R.string.load_error), color = colors.error) }
                 else -> {
                     item(key = "summary") {
-                        TripSummary(state)
+                        TripSummary(state, busy, onNextTrip = { confirmingNextTrip = true })
                     }
                     item(key = "list-controls") {
                         Column(
@@ -157,6 +173,27 @@ fun HomeScreen(
                                             onClick = { filter = option },
                                             label = { Text(stringResource(option.label)) }
                                         )
+                                    }
+                                    Box {
+                                        val sortLabel = stringResource(sort.label)
+                                        TextButton(
+                                            onClick = { sortMenuOpen = true },
+                                            modifier = Modifier.semantics { stateDescription = sortLabel }
+                                        ) {
+                                            Text(stringResource(R.string.sort_items))
+                                        }
+                                        DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                                            GrocerySort.entries.forEach { option ->
+                                                DropdownMenuItem(
+                                                    text = { Text(stringResource(option.label)) },
+                                                    leadingIcon = { RadioButton(selected = option == sort, onClick = null) },
+                                                    onClick = {
+                                                        sort = option
+                                                        sortMenuOpen = false
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -190,14 +227,40 @@ fun HomeScreen(
         }
     }
     if (editingBudget) {
-        BudgetDialog(state.budgetCents, busy, budgetWriteFailed, onDismiss = { editingBudget = false }) { cents ->
+        BudgetDialog(state.budgetCents, busy, writeFailed, onDismiss = { editingBudget = false }) { cents ->
             onBudget(cents) { editingBudget = false }
         }
+    }
+    if (confirmingNextTrip) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmingNextTrip = false },
+            title = { Text(stringResource(R.string.next_trip_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.next_trip_explanation))
+                    if (writeFailed) Text(stringResource(R.string.write_error), color = colors.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    onNextTrip {
+                        filter = GroceryFilter.All
+                        search = ""
+                        confirmingNextTrip = false
+                    }
+                }) { Text(stringResource(R.string.next_trip_confirm)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { confirmingNextTrip = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun TripSummary(state: GroceryUiState) {
+private fun TripSummary(state: GroceryUiState, busy: Boolean, onNextTrip: () -> Unit) {
     val forest = Color(0xFF19583B)
     Card(
         colors = CardDefaults.cardColors(containerColor = forest, contentColor = Color.White),
@@ -245,10 +308,29 @@ private fun TripSummary(state: GroceryUiState) {
                 )
             }
             if (state.items.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.purchased_count, state.purchasedCount, state.items.size),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            stringResource(R.string.purchased_count, state.purchasedCount, state.items.size),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        if (state.purchasedCount > 0) Text(
+                            stringResource(R.string.to_buy_cost, money(state.toBuyCents)),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (state.purchasedCount > 0) {
+                        TextButton(
+                            onClick = onNextTrip,
+                            enabled = !busy,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE1F3A3))
+                        ) { Text(stringResource(R.string.next_trip_action)) }
+                    }
+                }
             }
         }
     }
@@ -300,7 +382,7 @@ private fun GroceryHomePreview() {
     GroceryTheme {
         HomeScreen(
             GroceryUiState(items = listOf(GroceryItem(name = "Milk", quantity = 2, priceCents = 325)), loading = false),
-            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> }, onBudget = { _, _ -> }
+            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> }, onBudget = { _, _ -> }, onNextTrip = {}
         )
     }
 }

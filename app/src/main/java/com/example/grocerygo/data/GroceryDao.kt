@@ -26,6 +26,9 @@ interface GroceryDao {
     @Delete
     suspend fun delete(item: GroceryItem)
 
+    @Query("UPDATE grocery_items SET purchased = 0 WHERE purchased = 1")
+    suspend fun resetPurchased()
+
     @Query("UPDATE grocery_items SET purchased = :purchased WHERE id = :id")
     suspend fun setPurchased(id: Int, purchased: Boolean)
 }

@@ -30,7 +30,7 @@ fun GroceryApp(model: GroceryViewModel) {
                     onAdd = { nav.navigate("add") { launchSingleTop = true } },
                     onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
                     onPurchased = model::setPurchased, onBudget = model::setBudget,
-                    budgetWriteFailed = model.writeFailed)
+                    onNextTrip = model::startNextTrip, writeFailed = model.writeFailed)
             }
             composable("add") {
                 AddItemScreen(model.busy, onBack = { nav.popBackStack() },

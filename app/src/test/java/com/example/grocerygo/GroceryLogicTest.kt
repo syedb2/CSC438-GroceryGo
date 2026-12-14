@@ -28,6 +28,8 @@ class GroceryLogicTest {
             GroceryItem(name="Bread", quantity=1, priceCents=250, purchased=true)), loading=false)
         assertEquals(900L, state.totalCents)
         assertEquals(1, state.purchasedCount)
+        assertEquals(650L, state.toBuyCents)
+        assertEquals(0L, GroceryUiState().toBuyCents)
         assertEquals(0L, GroceryUiState().totalCents)
     }
     @Test fun editingPreservesIdentityAndPurchasedState() {

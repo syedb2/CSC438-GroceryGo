@@ -18,6 +18,15 @@
     <string name="share_title">Share grocery list</string>
     <string name="share_line">%1$s %2$s × %3$d · %4$s</string>
     <string name="share_total">Trip estimate %1$s</string>
+    <string name="sort_items">Sort</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_name">Item name (A–Z)</string>
+    <string name="sort_cost">Highest item total</string>
+    <string name="next_trip_action">Next trip</string>
+    <string name="next_trip_title">Start the next trip?</string>
+    <string name="next_trip_explanation">Mark all groceries as still to buy. Your items, prices, quantities, and budget stay saved.</string>
+    <string name="next_trip_confirm">Start next trip</string>
+    <string name="to_buy_cost">%1$s still to buy</string>
     <string name="filter_all">All</string>
     <string name="filter_to_buy">To buy</string>
     <string name="all_purchased">Everything is purchased</string>

@@ -109,6 +109,45 @@ class GroceryFlowTest {
         ui.onNodeWithText("$0.50 over $8.50 budget").assertDoesNotExist()
     }
 
+    @Test fun sortAndStartAnotherTripWithoutLosingTheList() {
+        waitText("Your list is ready to start")
+        add("Milk", "2", "3.25")
+        add("Bread", "1", "2.50")
+        ui.onNodeWithText("Budget").performClick()
+        ui.onNodeWithText("Budget in USD").performTextInput("10.00")
+        ui.onNodeWithText("Save budget").performClick()
+        waitText("$1.00 left of $10.00")
+
+        fun topOf(item: String) = ui.onNodeWithText(item).fetchSemanticsNode().boundsInRoot.top
+        check(topOf("Bread") < topOf("Milk"))
+        ui.onNodeWithText("Sort").performClick()
+        ui.onNodeWithText("Highest item total").performClick()
+        check(topOf("Milk") < topOf("Bread"))
+        ui.onNodeWithText("Sort").performClick()
+        ui.onNodeWithText("Item name (A–Z)").performClick()
+        check(topOf("Bread") < topOf("Milk"))
+
+        ui.onNodeWithContentDescription("Purchased: Bread").performClick()
+        waitText("$6.50 still to buy")
+        ui.onNodeWithText("Next trip").performClick()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithContentDescription("Purchased: Bread").assertIsOn()
+
+        ui.onNodeWithText("Purchased").performClick()
+        ui.onNodeWithText("Next trip").performClick()
+        ui.onNodeWithText("Start next trip").performClick()
+        waitText("0 / 2 purchased")
+        ui.onNodeWithContentDescription("Purchased: Bread").assertIsOff()
+        ui.onNodeWithText("Milk").assertExists()
+        ui.onNodeWithText("$9.00").assertExists()
+        ui.onNodeWithText("$1.00 left of $10.00").assertExists()
+
+        ui.activityRule.scenario.recreate()
+        waitText("0 / 2 purchased")
+        ui.onNodeWithContentDescription("Purchased: Bread").assertIsOff()
+        ui.onNodeWithText("$9.00").assertExists()
+    }
+
     @Test fun longListScrollsToOldestItem() {
         runBlocking {
             val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()

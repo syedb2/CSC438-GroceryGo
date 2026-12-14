@@ -19,6 +19,7 @@ data class GroceryUiState(
 ) {
     val totalCents: Long get() = items.sumOf { it.totalCents }
     val purchasedCount: Int get() = items.count { it.purchased }
+    val toBuyCents: Long get() = items.sumOf { if (it.purchased) 0L else it.totalCents }
 }
 
 class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() {
@@ -44,6 +45,8 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
     fun setPurchased(item: GroceryItem, purchased: Boolean) = perform {
         repository.setPurchased(item.id, purchased)
     }
+
+    fun startNextTrip(onStarted: () -> Unit) = perform(onStarted) { repository.resetPurchased() }
 
     fun setBudget(cents: Long?, onSaved: () -> Unit) = perform(onSaved) { repository.setBudget(cents) }
 

@@ -1,4 +1,4 @@
-# GroceryGo 2.1
+# GroceryGo 2.2
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
@@ -6,7 +6,9 @@ GroceryGo is an offline Android app for planning a grocery trip, tracking what i
 - Scan a shelf tag to prefill a draft name and price. Take a photo or select one, then review the fields before saving.
 - View, edit, check off or delete an item. Deletion requires confirmation.
 - Switch between **All**, **To buy** and **Purchased**. The trip total covers the full list in every view.
-- Search by item name, compare the total to a saved trip budget, or share the checklist through Android’s share sheet.
+- Search by item name and sort by newest, name, or highest item total. Search and status filters work together with sorting.
+- Compare the estimate to a saved budget and see the dollar value of the items still to buy. Share the checklist through Android’s share sheet.
+- After checking off groceries, choose **Next trip** to reuse the list. Confirming clears the checkmarks and keeps the items, prices, quantities, and budget.
 - Close and reopen the app to find the saved list and purchased status.
 
 GroceryGo follows the system light or dark theme.
@@ -43,14 +45,13 @@ The app bundles the Latin-script model from [ML Kit Text Recognition](https://de
 | ViewModel | Exposes observable UI state and runs database writes in coroutines. |
 | Repository and Room | Store groceries and a trip budget on the device. The v1 to v2 migration adds the budget table and preserves the original list. |
 | Input validation | Validates whole quantities and prices with up to two decimals. Unit prices are kept as integer cents and the total sums quantity × unit price across all items. |
-
-Prices are entered manually. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
-
 | Photo scanning | Converts a selected or captured image to text with ML Kit and uses conservative parsing to propose one unit price. |
+
+Prices come from manual entry or a scanned tag you review. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
 
 ## Verification
 
-The December 14 build passed all 10 JVM tests. All 6 instrumented tests passed on Android API 28 and API 37 emulators with networking disabled. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration and on-device recognition of a sample price tag.
+The December 14 build passed all 10 JVM tests. All 7 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip and on-device recognition of a sample price tag.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 
