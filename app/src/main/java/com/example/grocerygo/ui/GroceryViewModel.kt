@@ -34,6 +34,9 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
     var writeFailed by mutableStateOf(false)
         private set
 
+    var recentlyDeleted by mutableStateOf<GroceryItem?>(null)
+        private set
+
     fun save(input: ItemInput, original: GroceryItem? = null, onSaved: () -> Unit) {
         if (!input.isValid) return
         val item = input.toItem(original?.id ?: 0, original?.purchased ?: false)
@@ -50,7 +53,20 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
 
     fun setBudget(cents: Long?, onSaved: () -> Unit) = perform(onSaved) { repository.setBudget(cents) }
 
-    fun delete(item: GroceryItem, onDeleted: () -> Unit) = perform(onDeleted) { repository.delete(item) }
+    fun adjustQuantity(id: Int, amount: Int) = perform { repository.adjustQuantity(id, amount) }
+
+    fun delete(id: Int, onDeleted: () -> Unit) = perform(onDeleted) {
+        recentlyDeleted = repository.delete(id)
+    }
+
+    fun restoreDeleted() {
+        val item = recentlyDeleted ?: return
+        perform(onSuccess = { recentlyDeleted = null }) { repository.insert(item) }
+    }
+
+    fun dismissDeleted() {
+        if (!busy) recentlyDeleted = null
+    }
     fun dismissError() { writeFailed = false }
 
     private fun perform(onSuccess: () -> Unit = {}, operation: suspend () -> Unit) {

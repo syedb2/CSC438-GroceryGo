@@ -30,7 +30,9 @@ fun GroceryApp(model: GroceryViewModel) {
                     onAdd = { nav.navigate("add") { launchSingleTop = true } },
                     onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
                     onPurchased = model::setPurchased, onBudget = model::setBudget,
-                    onNextTrip = model::startNextTrip, writeFailed = model.writeFailed)
+                    onNextTrip = model::startNextTrip, writeFailed = model.writeFailed,
+                    recentlyDeleted = model.recentlyDeleted, onRestoreDeleted = model::restoreDeleted,
+                    onDismissDeleted = model::dismissDeleted)
             }
             composable("add") {
                 AddItemScreen(model.busy, onBack = { nav.popBackStack() },
@@ -42,7 +44,8 @@ fun GroceryApp(model: GroceryViewModel) {
                     onBack = { nav.popBackStack() },
                     onSave = { input, done -> model.save(input, item, done) },
                     onPurchased = { checked -> item?.let { model.setPurchased(it, checked) } },
-                    onDelete = { item?.let { model.delete(it) { nav.popBackStack() } } })
+                    onAdjustQuantity = { amount -> item?.let { model.adjustQuantity(it.id, amount) } },
+                    onDelete = { item?.let { model.delete(it.id) { nav.popBackStack() } } })
             }
         }
         BackHandler(enabled = model.busy) {}

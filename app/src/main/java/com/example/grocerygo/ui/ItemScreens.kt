@@ -10,9 +10,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
 import com.example.grocerygo.data.GroceryItem
+import com.example.grocerygo.data.MAX_GROCERY_QUANTITY
+import com.example.grocerygo.data.MIN_GROCERY_QUANTITY
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +45,8 @@ fun AddItemScreen(busy: Boolean, onBack: () -> Unit, onSave: (ItemInput) -> Unit
 
 @Composable
 fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, busy: Boolean, onBack: () -> Unit,
-                  onSave: (ItemInput, () -> Unit) -> Unit, onPurchased: (Boolean) -> Unit, onDelete: () -> Unit) {
+                  onSave: (ItemInput, () -> Unit) -> Unit, onPurchased: (Boolean) -> Unit,
+                  onAdjustQuantity: (Int) -> Unit, onDelete: () -> Unit) {
     var editing by rememberSaveable(item?.id) { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = editing && !busy) { editing = false }
@@ -60,7 +66,7 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, bus
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(item.name, style = MaterialTheme.typography.headlineMedium)
                     HorizontalDivider()
-                    DetailRow(stringResource(R.string.quantity), item.quantity.toString())
+                    QuantityStepper(item.quantity, busy, onAdjustQuantity)
                     DetailRow(stringResource(R.string.unit_price), money(item.priceCents))
                 }
             }
@@ -92,6 +98,34 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, bus
         } },
         dismissButton = { TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+@Composable
+private fun QuantityStepper(quantity: Int, busy: Boolean, onAdjust: (Int) -> Unit) {
+    val decrease = stringResource(R.string.decrease_quantity)
+    val increase = stringResource(R.string.increase_quantity)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.quantity),
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FilledTonalIconButton(
+            onClick = { onAdjust(-1) },
+            enabled = !busy && quantity > MIN_GROCERY_QUANTITY,
+            modifier = Modifier.semantics { contentDescription = decrease }
+        ) { Text("−", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) }
+        Text(
+            quantity.toString(),
+            modifier = Modifier.padding(horizontal = 10.dp),
+            style = MaterialTheme.typography.titleMedium
+        )
+        FilledTonalIconButton(
+            onClick = { onAdjust(1) },
+            enabled = !busy && quantity < MAX_GROCERY_QUANTITY,
+            modifier = Modifier.semantics { contentDescription = increase }
+        ) { Text("+", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) }
+    }
 }
 
 @Composable

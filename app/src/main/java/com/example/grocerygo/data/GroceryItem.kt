@@ -3,6 +3,9 @@ package com.example.grocerygo.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+internal const val MIN_GROCERY_QUANTITY = 1
+internal const val MAX_GROCERY_QUANTITY = 9999
+
 @Entity(tableName = "grocery_items")
 data class GroceryItem(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,

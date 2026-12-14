@@ -148,6 +148,46 @@ class GroceryFlowTest {
         ui.onNodeWithText("$9.00").assertExists()
     }
 
+    @Test fun quickQuantityUpdatesBudgetAndUndoRestoresTheOriginalItem() {
+        waitText("Your list is ready to start")
+        add("Oats", "1", "4.79")
+        ui.onNodeWithText("Budget").performClick()
+        ui.onNodeWithText("Budget in USD").performTextInput("8.00")
+        ui.onNodeWithText("Save budget").performClick()
+        waitText("$3.21 left of $8.00")
+
+        ui.onNodeWithText("Oats").performClick()
+        ui.onNodeWithContentDescription("Decrease quantity").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Increase quantity").performClick()
+        waitText("$9.58")
+        ui.onNodeWithContentDescription("Decrease quantity").performClick()
+        ui.waitUntil(10000) {
+            ui.onAllNodesWithText("1").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithContentDescription("Increase quantity").performClick()
+        waitText("$9.58")
+        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithText("Back").performClick()
+        waitText("$1.58 over $8.00 budget")
+        ui.onNodeWithContentDescription("Purchased: Oats").assertIsOn()
+
+        ui.onNodeWithText("Oats").performClick()
+        ui.onNodeWithText("Delete item").performClick()
+        ui.onNodeWithText("Delete", useUnmergedTree = true).performClick()
+        waitText("Oats removed")
+        ui.onNodeWithText("Oats").assertDoesNotExist()
+        ui.activityRule.scenario.recreate()
+        waitText("Oats removed")
+        ui.onNodeWithText("Undo").performClick()
+        waitText("$1.58 over $8.00 budget")
+        ui.onNodeWithContentDescription("Purchased: Oats").assertIsOn()
+        ui.onNodeWithText("Oats").assertExists()
+        ui.onNodeWithText("Undo").assertDoesNotExist()
+        ui.onNodeWithText("Oats").performClick()
+        ui.onNodeWithText("2").assertExists()
+        ui.onNodeWithText("$4.79").assertExists()
+    }
+
     @Test fun longListScrollsToOldestItem() {
         runBlocking {
             val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()

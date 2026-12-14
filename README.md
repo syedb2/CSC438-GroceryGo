@@ -1,10 +1,11 @@
-# GroceryGo 2.2
+# GroceryGo 2.3
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
 - Add groceries with a name, quantity and unit price in US dollars.
 - Scan a shelf tag to prefill a draft name and price. Take a photo or select one, then review the fields before saving.
-- View, edit, check off or delete an item. Deletion requires confirmation.
+- Use the plus and minus buttons in Item Details to adjust quantities and update the estimate immediately.
+- View, edit, check off or delete an item. Deletion requires confirmation. The list offers **Undo** for the last removal during the current app session, restoring its quantity, price, and purchased status.
 - Switch between **All**, **To buy** and **Purchased**. The trip total covers the full list in every view.
 - Search by item name and sort by newest, name, or highest item total. Search and status filters work together with sorting.
 - Compare the estimate to a saved budget and see the dollar value of the items still to buy. Share the checklist through Android’s share sheet.
@@ -51,7 +52,7 @@ Prices come from manual entry or a scanned tag you review. The estimate excludes
 
 ## Verification
 
-The December 14 build passed all 10 JVM tests. All 7 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip and on-device recognition of a sample price tag.
+The December 14 build passed all 10 JVM tests. All 8 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery and on-device recognition of a sample price tag.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 

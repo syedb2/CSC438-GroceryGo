@@ -1,13 +1,15 @@
 package com.example.grocerygo.ui
 
 import com.example.grocerygo.data.GroceryItem
+import com.example.grocerygo.data.MAX_GROCERY_QUANTITY
+import com.example.grocerygo.data.MIN_GROCERY_QUANTITY
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
 data class ItemInput(val name: String = "", val quantity: String = "1", val price: String = "") {
     val nameValid: Boolean get() = name.trim().length in 1..80
-    val quantityValid: Boolean get() = quantity.trim().toIntOrNull() in 1..9999
+    val quantityValid: Boolean get() = quantity.trim().toIntOrNull() in MIN_GROCERY_QUANTITY..MAX_GROCERY_QUANTITY
     val priceValid: Boolean get() = priceToCents(price) != null
     val isValid: Boolean get() = nameValid && quantityValid && priceValid
 

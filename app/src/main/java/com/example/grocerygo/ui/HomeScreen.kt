@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
 import com.example.grocerygo.data.GroceryItem
@@ -61,7 +62,10 @@ fun HomeScreen(
     onPurchased: (GroceryItem, Boolean) -> Unit,
     onBudget: (Long?, () -> Unit) -> Unit,
     onNextTrip: (() -> Unit) -> Unit,
-    writeFailed: Boolean = false
+    writeFailed: Boolean = false,
+    recentlyDeleted: GroceryItem? = null,
+    onRestoreDeleted: () -> Unit,
+    onDismissDeleted: () -> Unit
 ) {
     var editingBudget by rememberSaveable { mutableStateOf(false) }
     var confirmingNextTrip by rememberSaveable { mutableStateOf(false) }
@@ -113,19 +117,24 @@ fun HomeScreen(
         },
         bottomBar = {
             Surface(color = colors.surface, shadowElevation = 4.dp) {
-                Button(
-                    onClick = {
-                        filter = GroceryFilter.All
-                        search = ""
-                        onAdd()
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)
-                        .fillMaxWidth().heightIn(min = 52.dp)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("+", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.add_item))
+                Column(Modifier.navigationBarsPadding()) {
+                    recentlyDeleted?.let {
+                        RecentlyDeletedNotice(it.name, busy, onRestoreDeleted, onDismissDeleted)
+                    }
+                    Button(
+                        onClick = {
+                            filter = GroceryFilter.All
+                            search = ""
+                            onAdd()
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            .fillMaxWidth().heightIn(min = 52.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("+", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.add_item))
+                        }
                     }
                 }
             }
@@ -260,6 +269,28 @@ fun HomeScreen(
 }
 
 @Composable
+private fun RecentlyDeletedNotice(name: String, busy: Boolean, onUndo: () -> Unit, onDismiss: () -> Unit) {
+    val dismiss = stringResource(R.string.dismiss)
+    Snackbar(
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        action = {
+            TextButton(
+                onClick = onUndo,
+                enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)
+            ) { Text(stringResource(R.string.undo_delete)) }
+        },
+        dismissAction = {
+            IconButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.semantics { contentDescription = dismiss }) {
+                Text("×", modifier = Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.inverseOnSurface)
+            }
+        }
+    ) {
+        Text(stringResource(R.string.item_deleted, name), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun TripSummary(state: GroceryUiState, busy: Boolean, onNextTrip: () -> Unit) {
     val forest = Color(0xFF19583B)
     Card(
@@ -382,7 +413,8 @@ private fun GroceryHomePreview() {
     GroceryTheme {
         HomeScreen(
             GroceryUiState(items = listOf(GroceryItem(name = "Milk", quantity = 2, priceCents = 325)), loading = false),
-            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> }, onBudget = { _, _ -> }, onNextTrip = {}
+            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> }, onBudget = { _, _ -> }, onNextTrip = {},
+            onRestoreDeleted = {}, onDismissDeleted = {}
         )
     }
 }
