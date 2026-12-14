@@ -16,23 +16,38 @@ import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
 
 @Composable
-fun ItemForm(initial: ItemInput = ItemInput(), busy: Boolean, saveLabel: String, onSave: (ItemInput) -> Unit) {
+fun ItemForm(
+    initial: ItemInput = ItemInput(),
+    busy: Boolean,
+    saveLabel: String,
+    allowScan: Boolean = false,
+    onSave: (ItemInput) -> Unit
+) {
     var name by rememberSaveable { mutableStateOf(initial.name) }
     var quantity by rememberSaveable { mutableStateOf(initial.quantity) }
     var price by rememberSaveable { mutableStateOf(initial.price) }
     var attempted by rememberSaveable { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    val fieldsEnabled = !busy && !scanning
     val input = ItemInput(name, quantity, price)
     val focusManager = LocalFocusManager.current
     val submit = {
         attempted = true
-        if (!busy && input.isValid) {
+        if (fieldsEnabled && input.isValid) {
             focusManager.clearFocus()
             onSave(input)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (allowScan) {
+            PriceTagScanner(disabled = busy, onProcessing = { scanning = it }) { suggestion ->
+                suggestion.name?.let { name = it }
+                suggestion.price?.let { price = it }
+                attempted = false
+            }
+        }
         OutlinedTextField(value = name, onValueChange = { name = it },
-            label = { Text(stringResource(R.string.item_name)) }, singleLine = true, enabled = !busy,
+            label = { Text(stringResource(R.string.item_name)) }, singleLine = true, enabled = fieldsEnabled,
             isError = attempted && !input.nameValid,
             supportingText = if (attempted && !input.nameValid) {
                 { Text(stringResource(R.string.name_error)) }
@@ -40,7 +55,7 @@ fun ItemForm(initial: ItemInput = ItemInput(), busy: Boolean, saveLabel: String,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().testTag("name"))
         OutlinedTextField(value = quantity, onValueChange = { quantity = it },
-            label = { Text(stringResource(R.string.quantity)) }, singleLine = true, enabled = !busy,
+            label = { Text(stringResource(R.string.quantity)) }, singleLine = true, enabled = fieldsEnabled,
             isError = attempted && !input.quantityValid,
             supportingText = if (attempted && !input.quantityValid) {
                 { Text(stringResource(R.string.quantity_error)) }
@@ -48,7 +63,7 @@ fun ItemForm(initial: ItemInput = ItemInput(), busy: Boolean, saveLabel: String,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().testTag("quantity"))
         OutlinedTextField(value = price, onValueChange = { price = it },
-            label = { Text(stringResource(R.string.unit_price)) }, singleLine = true, enabled = !busy,
+            label = { Text(stringResource(R.string.unit_price)) }, singleLine = true, enabled = fieldsEnabled,
             isError = attempted && !input.priceValid,
             supportingText = if (attempted && !input.priceValid) {
                 { Text(stringResource(R.string.price_error)) }
@@ -63,7 +78,7 @@ fun ItemForm(initial: ItemInput = ItemInput(), busy: Boolean, saveLabel: String,
                     style = MaterialTheme.typography.titleMedium)
             }
         }
-        Button(onClick = submit, enabled = !busy,
+        Button(onClick = submit, enabled = fieldsEnabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("save")) {
             Text(if (busy) stringResource(R.string.saving) else saveLabel)
         }

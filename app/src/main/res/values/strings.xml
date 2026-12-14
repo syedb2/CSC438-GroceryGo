@@ -39,6 +39,16 @@
     <string name="quantity_error">Enter a whole quantity from 1 to 9999.</string>
     <string name="price_error">Enter 0–999999.99 with up to 2 decimal places.</string>
     <string name="item_total">Item total: %1$s</string>
+    <string name="scan_price_tag">Scan a price tag</string>
+    <string name="scan_camera">Take photo</string>
+    <string name="scan_gallery">Choose image</string>
+    <string name="scan_instructions">Photograph one product name and its price. Review the suggested fields before saving.</string>
+    <string name="scanning_price_tag">Reading the price tag…</string>
+    <string name="scan_review">Check the suggested name and price before saving.</string>
+    <string name="scan_no_price">Could not identify one unit price. Enter the price manually.</string>
+    <string name="scan_no_text">No readable name or price found. Try a closer photo.</string>
+    <string name="scan_failed">Could not read this image. Try another photo or enter the item manually.</string>
+    <string name="scan_camera_unavailable">Camera unavailable. Choose an image or enter the item manually.</string>
     <string name="saving">Saving…</string>
     <string name="back">Back</string>
     <string name="add_hint">Add a name, quantity and unit price in US dollars.</string>

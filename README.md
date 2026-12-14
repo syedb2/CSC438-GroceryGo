@@ -1,8 +1,9 @@
-# GroceryGo
+# GroceryGo 2.1
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
 - Add groceries with a name, quantity and unit price in US dollars.
+- Scan a shelf tag to prefill a draft name and price. Take a photo or select one, then review the fields before saving.
 - View, edit, check off or delete an item. Deletion requires confirmation.
 - Switch between **All**, **To buy** and **Purchased**. The trip total covers the full list in every view.
 - Search by item name, compare the total to a saved trip budget, or share the checklist through Android’s share sheet.
@@ -17,7 +18,7 @@ GroceryGo follows the system light or dark theme.
 1. Clone this repository or extract the source ZIP. Open the `GroceryGo` directory containing `settings.gradle.kts`.
 2. Install Android SDK **37.0** and build tools **36.0.0** in SDK Manager. Use a Java 25 Gradle JDK or let Gradle resolve its configured Java 25 toolchain. The wrapper downloads Gradle 9.6.0.
 3. Sync the project. Start an emulator or connect an Android device running API 24 or newer, then run the `app` configuration.
-4. A fresh install opens with an empty list. The app requires no account, network permission or API key.
+4. A fresh install opens with an empty list. GroceryGo runs without an account, an API key or the Android internet permission.
 
 From the project directory on macOS or Linux:
 
@@ -27,6 +28,12 @@ From the project directory on macOS or Linux:
 ```
 
 On Windows use `gradlew.bat`. Start a dedicated test emulator before running the connected tests. The UI suite clears GroceryGo's saved list and budget on the device it tests.
+
+## Try the price-tag scanner
+
+Open **Add item → Scan a price tag**, then take a clear photo of one label or pick the [sample price tag](docs/GroceryGo_Sample_Price_Tag.jpg) from your device. The expected draft is **ROLLED OATS** at **$4.79**. The scanner leaves the quantity editable and does not add anything automatically. Enter the price yourself if a label shows several prices, a multi-buy offer or a per-weight rate.
+
+The app bundles the Latin-script model from [ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android). Android’s [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker) limits access to the image you choose. Camera captures use a temporary app cache file. Recognition works on the device without an internet connection.
 
 ## How it works
 
@@ -39,9 +46,11 @@ On Windows use `gradlew.bat`. Start a dedicated test emulator before running the
 
 Prices are entered manually. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
 
+| Photo scanning | Converts a selected or captured image to text with ML Kit and uses conservative parsing to propose one unit price. |
+
 ## Verification
 
-The December 14 build passed all five JVM unit tests. All five instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 13 warnings. The emulator suite covers the shopping flow, scrolling, filters, search, the trip budget, Room persistence and the database upgrade from v1 to v2.
+The December 14 build passed all 10 JVM tests. All 6 instrumented tests passed on Android API 28 and API 37 emulators with networking disabled. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration and on-device recognition of a sample price tag.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 
