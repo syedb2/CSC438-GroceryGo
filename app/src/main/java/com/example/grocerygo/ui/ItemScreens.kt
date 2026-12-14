@@ -18,7 +18,9 @@ import com.example.grocerygo.data.GroceryItem
 @Composable
 fun ItemPage(title: String, busy: Boolean, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title) }, navigationIcon = {
+        TopAppBar(title = { Text(title) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            navigationIcon = {
             TextButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.back)) }
         })
     }) { padding ->
@@ -31,19 +33,20 @@ fun ItemPage(title: String, busy: Boolean, onBack: () -> Unit, content: @Composa
 @Composable
 fun AddItemScreen(busy: Boolean, onBack: () -> Unit, onSave: (ItemInput) -> Unit) {
     ItemPage(stringResource(R.string.add_item), busy, onBack) {
-        Text(stringResource(R.string.add_hint))
+        Text(stringResource(R.string.add_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         ItemForm(busy = busy, saveLabel = stringResource(R.string.save_item), onSave = onSave)
     }
 }
 
 @Composable
-fun DetailsScreen(item: GroceryItem?, loading: Boolean, busy: Boolean, onBack: () -> Unit,
+fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, busy: Boolean, onBack: () -> Unit,
                   onSave: (ItemInput, () -> Unit) -> Unit, onPurchased: (Boolean) -> Unit, onDelete: () -> Unit) {
     var editing by rememberSaveable(item?.id) { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = editing && !busy) { editing = false }
     ItemPage(stringResource(R.string.item_details), busy, { if (editing) editing = false else onBack() }) {
         if (loading) CircularProgressIndicator()
+        else if (loadFailed) Text(stringResource(R.string.load_error))
         else if (item == null) Text(stringResource(R.string.not_found))
         else if (editing) {
             Text(stringResource(R.string.edit_item), style = MaterialTheme.typography.titleLarge)
@@ -53,9 +56,14 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, busy: Boolean, onBack: (
                 Text(stringResource(R.string.cancel))
             }
         } else {
-            Text(item.name, style = MaterialTheme.typography.headlineMedium)
-            DetailRow(stringResource(R.string.quantity), item.quantity.toString())
-            DetailRow(stringResource(R.string.unit_price), money(item.priceCents))
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.headlineMedium)
+                    HorizontalDivider()
+                    DetailRow(stringResource(R.string.quantity), item.quantity.toString())
+                    DetailRow(stringResource(R.string.unit_price), money(item.priceCents))
+                }
+            }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
                     Text(stringResource(R.string.line_total))
@@ -70,7 +78,7 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, busy: Boolean, onBack: (
                 Text(stringResource(R.string.edit_item))
             }
             OutlinedButton(onClick = { showDelete = true }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text(stringResource(R.string.delete_item))
             }
         }
@@ -89,6 +97,7 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, busy: Boolean, onBack: (
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label); Text(value, style = MaterialTheme.typography.titleMedium)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }

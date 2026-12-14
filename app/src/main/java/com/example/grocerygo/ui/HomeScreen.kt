@@ -1,81 +1,294 @@
 package com.example.grocerygo.ui
 
+import android.content.Intent
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
 import com.example.grocerygo.data.GroceryItem
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class GroceryFilter(@param:StringRes val label: Int) {
+    All(R.string.filter_all),
+    ToBuy(R.string.filter_to_buy),
+    Purchased(R.string.purchased)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(state: GroceryUiState, busy: Boolean, onAdd: () -> Unit,
-               onDetails: (Int) -> Unit, onPurchased: (GroceryItem, Boolean) -> Unit) {
+fun HomeScreen(
+    state: GroceryUiState,
+    busy: Boolean,
+    onAdd: () -> Unit,
+    onDetails: (Int) -> Unit,
+    onPurchased: (GroceryItem, Boolean) -> Unit,
+    onBudget: (Long?, () -> Unit) -> Unit,
+    budgetWriteFailed: Boolean = false
+) {
+    var editingBudget by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var filter by rememberSaveable { mutableStateOf(GroceryFilter.All) }
+    val activeFilter = if (state.items.isEmpty()) GroceryFilter.All else filter
+    val filteredItems = when (activeFilter) {
+        GroceryFilter.All -> state.items
+        GroceryFilter.ToBuy -> state.items.filterNot { it.purchased }
+        GroceryFilter.Purchased -> state.items.filter { it.purchased }
+    }
+    val visibleItems = if (search.isBlank()) filteredItems else {
+        filteredItems.filter { it.name.contains(search.trim(), ignoreCase = true) }
+    }
+    val colors = MaterialTheme.colorScheme
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Image(painterResource(R.drawable.ic_grocery), contentDescription = null, Modifier.size(30.dp))
+                        Text(stringResource(R.string.app_name), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { editingBudget = true }, enabled = !busy && !state.loading && !state.loadFailed) {
+                        Text(stringResource(R.string.budget))
+                    }
+                    TextButton(enabled = state.items.isNotEmpty(), onClick = {
+                        val listText = buildString {
+                            appendLine(resources.getString(R.string.my_list))
+                            state.items.forEach { item ->
+                                val mark = if (item.purchased) "✓" else "•"
+                                appendLine(resources.getString(R.string.share_line, mark, item.name, item.quantity, money(item.totalCents)))
+                            }
+                            append(resources.getString(R.string.share_total, money(state.totalCents)))
+                        }
+                        val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listText)
+                        context.startActivity(Intent.createChooser(share, resources.getString(R.string.share_title)))
+                    }) {
+                        Text(stringResource(R.string.share_list))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background)
+            )
+        },
         bottomBar = {
-            Surface(shadowElevation = 3.dp) {
-                Button(onClick = onAdd, enabled = !busy,
-                    modifier = Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.add_item))
+            Surface(color = colors.surface, shadowElevation = 4.dp) {
+                Button(
+                    onClick = {
+                        filter = GroceryFilter.All
+                        search = ""
+                        onAdd()
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)
+                        .fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("+", modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.add_item))
+                    }
                 }
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp)) {
-                Column(Modifier.padding(20.dp)) {
-                    Text(stringResource(R.string.total_cost), style = MaterialTheme.typography.titleMedium)
-                    Text(money(state.totalCents), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.includes_purchased), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.my_list), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.purchased_count, state.purchasedCount, state.items.size),
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            Spacer(Modifier.height(12.dp))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             when {
-                state.loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-                state.loadFailed -> Text(stringResource(R.string.load_error))
-                state.items.isEmpty() -> Column(Modifier.padding(vertical = 44.dp)) {
-                    Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.empty_hint), modifier = Modifier.padding(top = 8.dp))
-                }
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
-                    items(state.items, key = { it.id }) { item ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                val purchasedLabel = stringResource(R.string.purchased_item, item.name)
-                                Checkbox(checked = item.purchased, enabled = !busy,
-                                    onCheckedChange = { onPurchased(item, it) },
-                                    modifier = Modifier.semantics { contentDescription = purchasedLabel })
-                                Column(Modifier.weight(1f).clickable(enabled = !busy) { onDetails(item.id) }.padding(8.dp)) {
-                                    Text(item.name, style = MaterialTheme.typography.titleMedium,
-                                        textDecoration = if (item.purchased) TextDecoration.LineThrough else TextDecoration.None)
-                                    Text(stringResource(R.string.item_summary, item.quantity, money(item.priceCents)),
-                                        style = MaterialTheme.typography.bodyMedium)
-                                    if (item.purchased) Text(stringResource(R.string.purchased),
-                                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                state.loading -> item { CircularProgressIndicator(Modifier.padding(20.dp)) }
+                state.loadFailed -> item { Text(stringResource(R.string.load_error), color = colors.error) }
+                else -> {
+                    item(key = "summary") {
+                        TripSummary(state)
+                    }
+                    item(key = "list-controls") {
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.my_list),
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+                            if (state.items.isNotEmpty()) {
+                                OutlinedTextField(
+                                    value = search,
+                                    onValueChange = { search = it },
+                                    label = { Text(stringResource(R.string.search_items)) },
+                                    trailingIcon = if (search.isNotEmpty()) {
+                                        { TextButton(onClick = { search = "" }) { Text(stringResource(R.string.clear_search)) } }
+                                    } else null,
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    GroceryFilter.entries.forEach { option ->
+                                        FilterChip(
+                                            selected = activeFilter == option,
+                                            onClick = { filter = option },
+                                            label = { Text(stringResource(option.label)) }
+                                        )
+                                    }
                                 }
-                                Text(money(item.totalCents), fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(end = 8.dp))
                             }
                         }
                     }
+                    if (visibleItems.isEmpty()) {
+                        item(key = "empty") {
+                            Surface(shape = RoundedCornerShape(20.dp), color = colors.surfaceVariant) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val title = if (search.isNotBlank()) R.string.no_matches else when (activeFilter) {
+                                        GroceryFilter.All -> R.string.empty_title
+                                        GroceryFilter.ToBuy -> R.string.all_purchased
+                                        GroceryFilter.Purchased -> R.string.none_purchased
+                                    }
+                                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                                    if (state.items.isEmpty()) {
+                                        Text(stringResource(R.string.empty_hint), color = colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    items(visibleItems, key = { it.id }) { item ->
+                        GroceryRow(item, busy, { onDetails(item.id) }, { onPurchased(item, it) })
+                    }
                 }
+            }
+        }
+    }
+    if (editingBudget) {
+        BudgetDialog(state.budgetCents, busy, budgetWriteFailed, onDismiss = { editingBudget = false }) { cents ->
+            onBudget(cents) { editingBudget = false }
+        }
+    }
+}
+
+@Composable
+private fun TripSummary(state: GroceryUiState) {
+    val forest = Color(0xFF19583B)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = forest, contentColor = Color.White),
+        shape = RoundedCornerShape(26.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(forest, Color(0xFF276946))))
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.total_cost), style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        money(state.totalCents),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(stringResource(R.string.includes_purchased), style = MaterialTheme.typography.bodySmall)
+                }
+                Image(
+                    painter = painterResource(R.drawable.grocery_bag),
+                    contentDescription = null,
+                    modifier = Modifier.width(80.dp).height(94.dp)
+                )
+            }
+            state.budgetCents?.let { budget ->
+                val balance = budget - state.totalCents
+                val budgetColor = if (balance >= 0) Color(0xFFE1F3A3) else Color(0xFFFFCFAB)
+                Text(
+                    stringResource(
+                        if (balance >= 0) R.string.budget_remaining else R.string.budget_over,
+                        money(kotlin.math.abs(balance)),
+                        money(budget)
+                    ),
+                    color = budgetColor,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                LinearProgressIndicator(
+                    progress = { (state.totalCents / budget.toFloat()).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = budgetColor,
+                    trackColor = Color.White.copy(alpha = 0.25f)
+                )
+            }
+            if (state.items.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.purchased_count, state.purchasedCount, state.items.size),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroceryRow(item: GroceryItem, busy: Boolean, onDetails: () -> Unit, onPurchased: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val purchasedLabel = stringResource(R.string.purchased_item, item.name)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = if (item.purchased) colors.surfaceVariant else colors.surface),
+        border = CardDefaults.outlinedCardBorder(),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = item.purchased,
+                enabled = !busy,
+                onCheckedChange = onPurchased,
+                modifier = Modifier.semantics { contentDescription = purchasedLabel }
+            )
+            Row(
+                Modifier.weight(1f).clickable(enabled = !busy, role = Role.Button, onClick = onDetails)
+                    .heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        textDecoration = if (item.purchased) TextDecoration.LineThrough else TextDecoration.None
+                    )
+                    Text(
+                        stringResource(R.string.item_summary, item.quantity, money(item.priceCents)),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Text(money(item.totalCents), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -85,7 +298,9 @@ fun HomeScreen(state: GroceryUiState, busy: Boolean, onAdd: () -> Unit,
 @Composable
 private fun GroceryHomePreview() {
     GroceryTheme {
-        HomeScreen(GroceryUiState(items = listOf(GroceryItem(name = "Milk", quantity = 2, priceCents = 325)), loading = false),
-            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> })
+        HomeScreen(
+            GroceryUiState(items = listOf(GroceryItem(name = "Milk", quantity = 2, priceCents = 325)), loading = false),
+            busy = false, onAdd = {}, onDetails = {}, onPurchased = { _, _ -> }, onBudget = { _, _ -> }
+        )
     }
 }

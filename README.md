@@ -1,79 +1,44 @@
-GroceryGo - CSC 438
+# GroceryGo
 
-A simple Kotlin Android app with Jetpack Compose, Navigation, ViewModel,
-StateFlow, coroutines and a local Room database. Three screens: Home,
-Add Item, and Item Details. Editing reuses the form inside Item Details.
+GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
-Build and run
-1. Extract GroceryGo_Source.zip to a normal local folder.
-2. In Android Studio, choose Open and select the GroceryGo folder that
-   contains settings.gradle.kts. Do not open its gradle subfolder.
-3. Let Gradle sync. This PC uses Android Studio 2026.2.2, bundled JDK,
-   Android SDK 37, build tools 36.0.0 and Gradle 9.6.0. The app supports
-   Android API 24 and newer. Dependencies download on the first build.
-4. Select the existing Medium Phone API 37.0 emulator and click Run app.
-5. All groceries begin empty on a fresh install. The app needs no account,
-   server, network permission or API key. Data stays in the app's Room DB.
+- Add groceries with a name, quantity and unit price in US dollars.
+- View, edit, check off or delete an item. Deletion requires confirmation.
+- Switch between **All**, **To buy** and **Purchased**. The trip total covers the full list in every view.
+- Search by item name, compare the total to a saved trip budget, or share the checklist through Android’s share sheet.
+- Close and reopen the app to find the saved list and purchased status.
 
-Optional command-line checks, from the extracted project root:
-  gradlew.bat assembleDebug testDebugUnitTest lintDebug
-  gradlew.bat connectedDebugAndroidTest
-Set JAVA_HOME to your Android Studio bundled JDK when using a terminal.
-The emulator must already be running for connected tests.
-IMPORTANT: GroceryFlowTest resets the app's grocery list. Use test data only.
+Preview from the Android emulator. GroceryGo follows the system light or dark theme.
 
-Using the app
-- Tap Add item. Enter a name (1-80 characters), quantity (1-9999 whole
-  units), and unit price (US dollars, 0-999999.99, up to two decimals).
-- Tap Save item. Invalid input stays in the form with an explanation.
-- Tap an item name to open details. Edit item reuses the same fields.
-- Purchased status can be changed from Home or Item Details.
-- Delete item asks for confirmation. Cancel preserves the item.
-- Total cost includes every item, including purchased items. It does not
-  calculate tax, discounts or fetch live store prices.
-- Closing or restarting the app preserves saved data. Uninstalling the app
-  or clearing its storage removes its groceries. Unsaved input is a draft.
+<img src="docs/grocerygo-home.png" width="280" alt="GroceryGo trip list, estimated total, budget and filters">
 
-Code walkthrough
-- MainActivity.kt: entry point, theme and ViewModel factory.
-- GroceryApplication.kt: creates the repository once using by lazy.
-- data/GroceryItem.kt: Room entity and item total, using integer cents.
-- data/GroceryDao.kt: query, insert, update, purchased and delete operations.
-- data/GroceryDatabase.kt: singleton Room database named grocerygo.db.
-- data/GroceryRepository.kt: interface and small offline implementation.
-- ui/GroceryViewModel.kt: observable state and suspend write operations.
-- ui/GroceryApp.kt: three NavHost destinations, passing item IDs.
-- ui/HomeScreen.kt: total, purchased count and LazyColumn of rows.
-- ui/ItemInput.kt: shared input validation, conversion and money formatting.
-- ui/ItemForm.kt: rememberSaveable form fields and validation messages.
-- ui/ItemScreens.kt: Add Item, Item Details, edit mode and delete dialog.
-- ui/GroceryTheme.kt: green and white Material 3 colors.
-- res/values/strings.xml: UI labels and messages.
+## Run in Android Studio
 
-Course connections
-- Intro to Kotlin: data classes, null-safe parsing, functions and conditionals.
-- Weeks 2-3: Empty Activity, composables, Column/Row, modifiers and wireframes.
-- Weeks 4-5: buttons, input fields, state, state hoisting and numeric input.
-- Week 7: local JUnit tests and Compose instrumentation tests.
-- Week 8: LazyColumn, items and launcher artwork.
-- Weeks 9-10: ViewModel, StateFlow, architecture, NavHost and back stack.
-- Week 11: suspend functions and coroutines.
-- Weeks 12-13: repository, Room entity/DAO/database, persistence and CRUD.
-Network/API/cloud lessons are outside this app's requested scope.
+1. Clone this repository or extract the source ZIP. Open the `GroceryGo` directory containing `settings.gradle.kts`.
+2. Install Android SDK **37.0** and build tools **36.0.0** in SDK Manager. Use a Java 25 Gradle JDK or let Gradle resolve its configured Java 25 toolchain. The wrapper downloads Gradle 9.6.0.
+3. Sync the project. Start an emulator or connect an Android device running API 24 or newer, then run the `app` configuration.
+4. A fresh install opens with an empty list. The app requires no account, network permission or API key.
 
-GitHub preparation
-The ZIP excludes build folders, .gradle, .idea, local.properties, signing
-keys and emulator data. It includes the Gradle wrapper and .gitignore.
-Create a GitHub repository and upload or push only after reviewing the
-source. No repository has been published and no assignment has been sent.
+From the project directory on macOS or Linux:
 
-References
-Supplied CSC 438 lectures and final-project PDFs, Prof. Joseph Tooker.
-https://developer.android.com/build/migrate-to-built-in-kotlin
-https://developer.android.com/training/data-storage/room
-https://developer.android.com/codelabs/jetpack-compose-navigation
-https://developer.android.com/jetpack/androidx/releases/test
+```sh
+./gradlew assembleDebug testDebugUnitTest lintDebug
+./gradlew connectedDebugAndroidTest
+```
 
-Team: Danial S and Syed B. Group-reported allocation: 50% each.
-AI assistance was used to implement, test and prepare this project.
-Review the source and rehearse explaining it before submission.
+On Windows use `gradlew.bat`. Start a dedicated test emulator before running the connected tests. The UI suite clears GroceryGo's saved list and budget on the device it tests.
+
+## How it works
+
+| Layer | Role |
+| --- | --- |
+| Compose and Navigation | Material 3 layouts, a scrollable list, editable forms and three destinations. Editing reuses the Add Item form. |
+| ViewModel | Exposes observable UI state and runs database writes in coroutines. |
+| Repository and Room | Store groceries and a trip budget on the device. The v1 to v2 migration adds the budget table and preserves the original list. |
+| Input validation | Validates whole quantities and prices with up to two decimals. Unit prices are kept as integer cents and the total sums quantity × unit price across all items. |
+
+Prices are entered manually. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
+
+## Team
+
+Danial Sheikh and Syed Wajid Bukhari report equal contributions. AI assistance was used for implementation, testing support and presentation preparation.

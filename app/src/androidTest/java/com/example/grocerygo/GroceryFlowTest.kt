@@ -16,9 +16,10 @@ import org.junit.runner.RunWith
 class GroceryFlowTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
-    @Before fun clearTestGroceries() = runBlocking {
+    @Before fun clearTestTrip() = runBlocking {
         val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
         dao.getAllItems().first().forEach { dao.delete(it) }
+        dao.clearBudget()
     }
 
     private fun waitText(text: String) {
@@ -65,6 +66,14 @@ class GroceryFlowTest {
         ui.onNodeWithText("Back").performClick()
         waitText("$11.50")
         ui.onNodeWithContentDescription("Purchased: Milk").assertIsOn()
+        ui.onNodeWithText("To buy").performClick()
+        ui.onNodeWithText("Milk").assertDoesNotExist()
+        ui.onNodeWithText("Bread").assertExists()
+        ui.onNodeWithText("$11.50").assertExists()
+        ui.onNodeWithText("Purchased").performClick()
+        ui.onNodeWithText("Bread").assertDoesNotExist()
+        ui.onNodeWithText("Milk").assertExists()
+        ui.onNodeWithText("All").performClick()
         ui.activityRule.scenario.recreate()
         waitText("$11.50")
         ui.onNodeWithContentDescription("Purchased: Milk").assertIsOn()
@@ -79,13 +88,34 @@ class GroceryFlowTest {
         waitText("$9.00")
         ui.onNodeWithText("Bread").assertDoesNotExist()
     }
+    @Test fun searchAndBudgetKeepTheTripTotalVisible() {
+        waitText("Your list is ready to start")
+        add("Milk", "2", "3.25")
+        add("Bread", "1", "2.50")
+        ui.onNodeWithText("Budget").performClick()
+        ui.onNodeWithText("Budget in USD").performTextInput("8.50")
+        ui.onNodeWithText("Save budget").performClick()
+        waitText("$0.50 over $8.50 budget")
+        ui.onNodeWithText("Find an item").performTextInput("miLK")
+        ui.onNodeWithText("Milk").assertExists()
+        ui.onNodeWithText("Bread").assertDoesNotExist()
+        ui.onNodeWithText("$9.00").assertExists()
+        ui.onNodeWithText("Clear search").performClick()
+        ui.onNodeWithText("Bread").assertExists()
+        ui.activityRule.scenario.recreate()
+        waitText("$0.50 over $8.50 budget")
+        ui.onNodeWithText("Budget").performClick()
+        ui.onNodeWithText("Remove budget").performClick()
+        ui.onNodeWithText("$0.50 over $8.50 budget").assertDoesNotExist()
+    }
+
     @Test fun longListScrollsToOldestItem() {
         runBlocking {
             val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
             for (i in 1..18) dao.insert(GroceryItem(name = "Test item $i", quantity = 1, priceCents = 100))
         }
         waitText("$18.00")
-        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(17)
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Test item 1"))
         ui.onNodeWithText("Test item 1").assertIsDisplayed()
     }
 

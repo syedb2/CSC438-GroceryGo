@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 // A small repository keeps the ViewModel independent of Room.
 interface GroceryRepository {
     fun getAllItems(): Flow<List<GroceryItem>>
+    fun getBudget(): Flow<Long?>
+    suspend fun setBudget(cents: Long?)
     suspend fun insert(item: GroceryItem)
     suspend fun update(item: GroceryItem)
     suspend fun delete(item: GroceryItem)
@@ -13,8 +15,14 @@ interface GroceryRepository {
 
 class OfflineGroceryRepository(private val dao: GroceryDao) : GroceryRepository {
     override fun getAllItems() = dao.getAllItems()
+    override fun getBudget() = dao.getBudget()
+    override suspend fun setBudget(cents: Long?) {
+        if (cents == null) dao.clearBudget() else dao.setBudget(TripBudget(cents))
+    }
     override suspend fun insert(item: GroceryItem) = dao.insert(item)
-    override suspend fun update(item: GroceryItem) = dao.update(item)
+    override suspend fun update(item: GroceryItem) {
+        check(dao.updateDetails(item.id, item.name, item.quantity, item.priceCents) == 1)
+    }
     override suspend fun delete(item: GroceryItem) = dao.delete(item)
     override suspend fun setPurchased(id: Int, purchased: Boolean) = dao.setPurchased(id, purchased)
 }

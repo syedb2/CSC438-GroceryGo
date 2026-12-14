@@ -14,15 +14,17 @@ import kotlinx.coroutines.launch
 data class GroceryUiState(
     val items: List<GroceryItem> = emptyList(),
     val loading: Boolean = true,
-    val loadFailed: Boolean = false
+    val loadFailed: Boolean = false,
+    val budgetCents: Long? = null
 ) {
     val totalCents: Long get() = items.sumOf { it.totalCents }
     val purchasedCount: Int get() = items.count { it.purchased }
 }
 
 class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() {
-    val uiState = repository.getAllItems()
-        .map { GroceryUiState(items = it, loading = false) }
+    val uiState = combine(repository.getAllItems(), repository.getBudget()) { items, budget ->
+        GroceryUiState(items = items, loading = false, budgetCents = budget)
+    }
         .catch { emit(GroceryUiState(loading = false, loadFailed = true)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GroceryUiState())
 
@@ -42,6 +44,8 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
     fun setPurchased(item: GroceryItem, purchased: Boolean) = perform {
         repository.setPurchased(item.id, purchased)
     }
+
+    fun setBudget(cents: Long?, onSaved: () -> Unit) = perform(onSaved) { repository.setBudget(cents) }
 
     fun delete(item: GroceryItem, onDeleted: () -> Unit) = perform(onDeleted) { repository.delete(item) }
     fun dismissError() { writeFailed = false }

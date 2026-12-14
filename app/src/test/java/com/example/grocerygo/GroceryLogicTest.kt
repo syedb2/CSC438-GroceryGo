@@ -9,11 +9,13 @@ class GroceryLogicTest {
     @Test fun moneyUsesExactCents() {
         assertEquals(10L, priceToCents("0.10"))
         assertEquals(325L, priceToCents("3.25"))
+        assertEquals(50L, priceToCents(" .50 "))
+        assertEquals(500L, priceToCents("5."))
         assertEquals(0L, priceToCents("0"))
         assertEquals("$0.30", money(30))
     }
     @Test fun invalidPricesAreRejected() {
-        listOf("", "-1", "NaN", "1.234", "1000000", "abc", "1e3").forEach { assertNull(priceToCents(it)) }
+        listOf("", ".", "-1", "NaN", "1.234", "1000000", "abc", "1e3").forEach { assertNull(priceToCents(it)) }
     }
     @Test fun validatesNameAndQuantity() {
         assertTrue(ItemInput(" Milk ", "2", "3.00").isValid)

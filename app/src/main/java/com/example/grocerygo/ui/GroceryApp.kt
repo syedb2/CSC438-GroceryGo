@@ -1,5 +1,6 @@
 package com.example.grocerygo.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,7 +29,8 @@ fun GroceryApp(model: GroceryViewModel) {
                 HomeScreen(state, model.busy,
                     onAdd = { nav.navigate("add") { launchSingleTop = true } },
                     onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
-                    onPurchased = model::setPurchased)
+                    onPurchased = model::setPurchased, onBudget = model::setBudget,
+                    budgetWriteFailed = model.writeFailed)
             }
             composable("add") {
                 AddItemScreen(model.busy, onBack = { nav.popBackStack() },
@@ -36,12 +38,13 @@ fun GroceryApp(model: GroceryViewModel) {
             }
             composable("details/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { entry ->
                 val item = state.items.find { it.id == entry.arguments?.getInt("id") }
-                DetailsScreen(item, state.loading, model.busy,
+                DetailsScreen(item, state.loading, state.loadFailed, model.busy,
                     onBack = { nav.popBackStack() },
                     onSave = { input, done -> model.save(input, item, done) },
                     onPurchased = { checked -> item?.let { model.setPurchased(it, checked) } },
                     onDelete = { item?.let { model.delete(it) { nav.popBackStack() } } })
             }
         }
+        BackHandler(enabled = model.busy) {}
     }
 }
