@@ -20,6 +20,7 @@ class GroceryFlowTest {
         val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
         dao.getAllItems().first().forEach { dao.delete(it) }
         dao.clearBudget()
+        dao.getFavorites().first().forEach { dao.removeFavorite(it.normalizedName) }
     }
 
     private fun waitText(text: String) {
@@ -76,7 +77,7 @@ class GroceryFlowTest {
         ui.onNodeWithTag("price").performTextReplacement("3.00")
         ui.onNodeWithTag("save").performScrollTo().performClick()
         waitText("$9.00")
-        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithTag("item-purchased").performClick()
         ui.onNodeWithText("Back").performClick()
         waitText("$11.50")
         ui.onNodeWithContentDescription("Purchased: Milk").assertIsOn()
@@ -180,7 +181,7 @@ class GroceryFlowTest {
         }
         ui.onNodeWithContentDescription("Increase quantity").performClick()
         waitText("$9.58")
-        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithTag("item-purchased").performClick()
         ui.onNodeWithText("Back").performClick()
         waitText("$1.58 over $8.00 budget")
         ui.onNodeWithContentDescription("Purchased: Oats").assertIsOn()
@@ -200,6 +201,46 @@ class GroceryFlowTest {
         ui.onNodeWithText("Oats").performClick()
         ui.onNodeWithText("2").assertExists()
         ui.onNodeWithText("$4.79").assertExists()
+    }
+
+    @Test fun aisleGroupsAndFavoriteDraftUseTheLastSavedPrice() {
+        waitText("Your list is ready to start")
+        add("Milk", "2", "3.25")
+        add("Bread", "1", "2.50")
+        ui.onNodeWithText("Aisles").performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Dairy"))
+        ui.onNodeWithText("Dairy").assertIsDisplayed()
+        ui.onNodeWithText("Milk").performClick()
+        ui.onNodeWithContentDescription("Add to favorites").performClick()
+        ui.onNodeWithContentDescription("Remove from favorites").assertIsOn()
+        ui.onNodeWithText("Edit item").performClick()
+        ui.onNodeWithTag("price").performTextReplacement("3.49")
+        ui.onNodeWithText("Aisle: Dairy").performScrollTo().performClick()
+        ui.onNodeWithText("Other").performClick()
+        ui.onNodeWithTag("save").performScrollTo().performClick()
+        waitText("$3.49")
+        ui.onNodeWithText("Back").performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Favorites"))
+        ui.onNodeWithText("Favorites").performClick()
+        ui.onNodeWithText("Other · $3.49").assertIsDisplayed()
+        ui.onNodeWithText("Other · $3.49").performClick()
+        ui.onNodeWithTag("name").assertTextContains("Milk")
+        ui.onNodeWithTag("quantity").assertTextContains("1")
+        ui.onNodeWithTag("price").assertTextContains("3.49")
+        ui.onNodeWithText("Aisle: Other").assertExists()
+        ui.onNodeWithText("Back").performClick()
+        waitText("$9.48")
+    }
+
+    @Test fun receiptPhotoChoicesCancelWithoutAddingItems() {
+        waitText("Your list is ready to start")
+        ui.onNodeWithText("Import receipt").performClick()
+        ui.onNodeWithText("Scan a receipt").performClick()
+        ui.onNodeWithText("Take photo").assertIsDisplayed()
+        ui.onNodeWithText("Choose image").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        ui.onNodeWithText("Back").performClick()
+        waitText("Your list is ready to start")
     }
 
     @Test fun longListScrollsToOldestItem() {

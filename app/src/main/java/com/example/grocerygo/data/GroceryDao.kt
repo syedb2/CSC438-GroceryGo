@@ -20,8 +20,35 @@ interface GroceryDao {
     @Insert
     suspend fun insert(item: GroceryItem)
 
-    @Query("UPDATE grocery_items SET name = :name, quantity = :quantity, priceCents = :priceCents WHERE id = :id")
-    suspend fun updateDetails(id: Int, name: String, quantity: Int, priceCents: Long): Int
+    @Insert
+    suspend fun insertAll(items: List<GroceryItem>)
+
+    @Query("UPDATE grocery_items SET name = :name, quantity = :quantity, priceCents = :priceCents, aisle = :aisle WHERE id = :id")
+    suspend fun updateDetails(id: Int, name: String, quantity: Int, priceCents: Long, aisle: String): Int
+
+    @Query("SELECT * FROM favorite_groceries ORDER BY normalizedName")
+    fun getFavorites(): Flow<List<FavoriteGrocery>>
+
+    @Upsert
+    suspend fun putFavorite(item: FavoriteGrocery)
+
+    @Query("DELETE FROM favorite_groceries WHERE normalizedName = :key")
+    suspend fun removeFavorite(key: String)
+
+    @Query("UPDATE favorite_groceries SET name = :name, priceCents = :price, aisle = :aisle WHERE normalizedName = :key")
+    suspend fun refreshFavorite(key: String, name: String, price: Long, aisle: String)
+
+    @Transaction
+    suspend fun saveItems(items: List<GroceryItem>) {
+        insertAll(items)
+        items.forEach { refreshFavorite(favoriteKey(it.name), it.name, it.priceCents, it.aisle) }
+    }
+
+    @Transaction
+    suspend fun saveDetails(item: GroceryItem) {
+        check(updateDetails(item.id, item.name, item.quantity, item.priceCents, item.aisle) == 1)
+        refreshFavorite(favoriteKey(item.name), item.name, item.priceCents, item.aisle)
+    }
 
     @Query(
         "UPDATE grocery_items SET quantity = quantity + :amount WHERE id = :id " +

@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.grocerygo"
         minSdk = 24
         targetSdk = 37
-        versionCode = 6
-        versionName = "2.4"
+        versionCode = 7
+        versionName = "2.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

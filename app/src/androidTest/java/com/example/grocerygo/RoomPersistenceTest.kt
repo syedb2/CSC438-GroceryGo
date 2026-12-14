@@ -13,6 +13,28 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RoomPersistenceTest {
+    @Test fun favoritesPersistAfterRemovalAndBatchImportRefreshesThePrice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, GroceryDatabase::class.java).build()
+        try {
+            val repo = OfflineGroceryRepository(db.groceryDao())
+            val milk = GroceryItem(name = "Milk", quantity = 2, priceCents = 325, aisle = "DAIRY")
+            repo.insert(milk)
+            val saved = repo.getAllItems().first().single()
+            repo.setFavorite(saved, true)
+            repo.delete(saved.id)
+            assertEquals(325L, repo.getFavorites().first().single().priceCents)
+            repo.insertAll(listOf(milk.copy(name = "milk", priceCents = 349), GroceryItem(
+                name = "Bread", quantity = 1, priceCents = 299, aisle = "BAKERY"
+            )))
+            assertEquals(997L, repo.getAllItems().first().sumOf { it.totalCents })
+            assertEquals(349L, repo.getFavorites().first().single().priceCents)
+            assertEquals("DAIRY", repo.getFavorites().first().single().aisle)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun upgradingExistingListKeepsGroceriesAndPersistsBudget() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val file = "budget-migration-test.db"
@@ -26,7 +48,7 @@ class RoomPersistenceTest {
             legacy.version = 1
         }
         fun open() = Room.databaseBuilder(context, GroceryDatabase::class.java, file)
-            .addMigrations(GroceryDatabase.Migration1To2)
+            .addMigrations(GroceryDatabase.Migration1To2, GroceryDatabase.Migration2To3)
             .build()
 
         var db = open()
@@ -34,6 +56,7 @@ class RoomPersistenceTest {
             val dao = db.groceryDao()
             val existing = dao.getAllItems().first().single()
             assertEquals("Bread", existing.name)
+            assertEquals("BAKERY", existing.aisle)
             assertEquals(250L, existing.totalCents)
             assertTrue(existing.purchased)
             assertNull(dao.getBudget().first())
@@ -63,7 +86,7 @@ class RoomPersistenceTest {
             db.groceryDao().insert(GroceryItem(name="Apples", quantity=2, priceCents=125))
             val saved = db.groceryDao().getAllItems().first().single()
             db.groceryDao().setPurchased(saved.id, true)
-            assertEquals(1, db.groceryDao().updateDetails(saved.id, saved.name, 3, saved.priceCents))
+            assertEquals(1, db.groceryDao().updateDetails(saved.id, saved.name, 3, saved.priceCents, saved.aisle))
             db.close()
             db = Room.databaseBuilder(context, GroceryDatabase::class.java, file).build()
             val reopened = db.groceryDao().getAllItems().first().single()

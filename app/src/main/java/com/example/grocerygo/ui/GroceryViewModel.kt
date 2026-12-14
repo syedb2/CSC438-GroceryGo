@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.grocerygo.data.FavoriteGrocery
 import com.example.grocerygo.data.GroceryItem
 import com.example.grocerygo.data.GroceryRepository
 import kotlinx.coroutines.CancellationException
@@ -15,7 +16,8 @@ data class GroceryUiState(
     val items: List<GroceryItem> = emptyList(),
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
-    val budgetCents: Long? = null
+    val budgetCents: Long? = null,
+    val favorites: List<FavoriteGrocery> = emptyList()
 ) {
     val totalCents: Long get() = items.sumOf { it.totalCents }
     val purchasedCount: Int get() = items.count { it.purchased }
@@ -23,8 +25,10 @@ data class GroceryUiState(
 }
 
 class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() {
-    val uiState = combine(repository.getAllItems(), repository.getBudget()) { items, budget ->
-        GroceryUiState(items = items, loading = false, budgetCents = budget)
+    val uiState = combine(
+        repository.getAllItems(), repository.getBudget(), repository.getFavorites()
+    ) { items, budget, favorites ->
+        GroceryUiState(items = items, loading = false, budgetCents = budget, favorites = favorites)
     }
         .catch { emit(GroceryUiState(loading = false, loadFailed = true)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GroceryUiState())
@@ -45,6 +49,17 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
         }
     }
 
+    fun setFavorite(item: GroceryItem, starred: Boolean) = perform {
+        repository.setFavorite(item, starred)
+    }
+
+    fun removeFavorite(key: String) = perform { repository.removeFavorite(key) }
+
+    fun importItems(inputs: List<ItemInput>, onSaved: () -> Unit) {
+        if (inputs.isEmpty() || inputs.any { !it.isValid }) return
+        perform(onSaved) { repository.insertAll(inputs.map { it.toItem() }) }
+    }
+
     fun setPurchased(item: GroceryItem, purchased: Boolean) = perform {
         repository.setPurchased(item.id, purchased)
     }
@@ -61,7 +76,7 @@ class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() 
 
     fun restoreDeleted() {
         val item = recentlyDeleted ?: return
-        perform(onSuccess = { recentlyDeleted = null }) { repository.insert(item) }
+        perform(onSuccess = { recentlyDeleted = null }) { repository.restore(item) }
     }
 
     fun dismissDeleted() {

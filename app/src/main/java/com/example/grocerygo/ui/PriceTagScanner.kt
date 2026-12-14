@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.grocerygo.R
 import com.example.grocerygo.scan.PriceTag
+import com.example.grocerygo.scan.readReceipt
 import com.example.grocerygo.scan.readPriceTag
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -25,9 +26,13 @@ internal fun PriceTagScanner(
     disabled: Boolean,
     openPickerOnEntry: Boolean,
     onProcessing: (Boolean) -> Unit,
-    onSuggestion: (PriceTag) -> Unit
+    onReceipt: ((List<ItemInput>) -> Unit)? = null,
+    onSuggestion: (PriceTag) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val receiptMode = onReceipt != null
+    val receiveReceipt by rememberUpdatedState(onReceipt)
+    val scanTitle = if (receiptMode) R.string.scan_receipt else R.string.scan_price_tag
     val suggest by rememberUpdatedState(onSuggestion)
     val processing by rememberUpdatedState(onProcessing)
     var pickerOpen by rememberSaveable { mutableStateOf(openPickerOnEntry) }
@@ -57,12 +62,18 @@ internal fun PriceTagScanner(
         processing(true)
         message = 0
         try {
-            val result = readPriceTag(context, uri)
-            if (result.name != null || result.price != null) suggest(result)
-            message = when {
-                result.name == null && result.price == null -> R.string.scan_no_text
-                result.price == null -> R.string.scan_no_price
-                else -> R.string.scan_review
+            if (receiptMode) {
+                val items = readReceipt(context, uri).map { ItemInput(name = it.name, price = it.price) }
+                if (items.isNotEmpty()) receiveReceipt?.invoke(items)
+                else message = R.string.receipt_no_items
+            } else {
+                val result = readPriceTag(context, uri)
+                if (result.name != null || result.price != null) suggest(result)
+                message = when {
+                    result.name == null && result.price == null -> R.string.scan_no_text
+                    result.price == null -> R.string.scan_no_price
+                    else -> R.string.scan_review
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -78,11 +89,11 @@ internal fun PriceTagScanner(
         onClick = { pickerOpen = true },
         enabled = !disabled && source == null,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    ) { Text(stringResource(R.string.scan_price_tag)) }
+    ) { Text(stringResource(scanTitle)) }
 
     if (source != null) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text(stringResource(R.string.scanning_price_tag), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(if (receiptMode) R.string.scanning_receipt else R.string.scanning_price_tag), style = MaterialTheme.typography.bodyMedium)
     }
     if (message != 0) {
         Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
@@ -90,8 +101,8 @@ internal fun PriceTagScanner(
     if (pickerOpen) {
         AlertDialog(
             onDismissRequest = { pickerOpen = false },
-            title = { Text(stringResource(R.string.scan_price_tag)) },
-            text = { Text(stringResource(R.string.scan_instructions)) },
+            title = { Text(stringResource(scanTitle)) },
+            text = { Text(stringResource(if (receiptMode) R.string.receipt_photo_hint else R.string.scan_instructions)) },
             confirmButton = {
                 TextButton(onClick = {
                     pickerOpen = false

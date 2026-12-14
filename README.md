@@ -1,8 +1,11 @@
-# GroceryGo 2.4
+# GroceryGo 2.5
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
 - Add groceries with a name, quantity and unit price in US dollars.
+- Tap **Aisles** to group the list by Produce, Dairy, Bakery, Pantry, Frozen, and Other. To change the suggested aisle, choose another in the Add or Edit form.
+- Star a grocery in Item Details. Tap **Favorites** on Home to start an editable draft with the last saved price. Removing a grocery leaves its favorite available.
+- Tap **Import receipt** to review multiple items from a receipt photo. Edit or uncheck individual drafts before adding them.
 - Scan a shelf tag to prefill a draft name and price. Take a photo or select one, then review the fields before saving.
 - Use the plus and minus buttons in Item Details to adjust quantities and update the estimate immediately.
 - View, edit, check off or delete an item. Deletion requires confirmation. The list offers **Undo** for the last removal during the current app session, restoring its quantity, price, and purchased status.
@@ -14,7 +17,7 @@ GroceryGo is an offline Android app for planning a grocery trip, tracking what i
 
 GroceryGo follows the system light or dark theme.
 
-<img src="docs/grocerygo-home.png" width="245" alt="GroceryGo trip list in light mode"> <img src="docs/grocerygo-dark.png" width="245" alt="GroceryGo trip list in dark mode">
+<img src="docs/grocerygo-home.png" width="245" alt="GroceryGo trip list in light mode"> <img src="docs/grocerygo-receipt.png" width="245" alt="Three receipt drafts ready for review"> <img src="docs/grocerygo-dark.png" width="245" alt="GroceryGo trip list in dark mode">
 
 ## Run in Android Studio
 
@@ -38,21 +41,27 @@ Tap **Scan price tag** beside **Add item** on Home, then take a clear photo of o
 
 The app bundles the Latin-script model from [ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android). Android’s [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker) limits access to the image you choose. Camera captures use a temporary app cache file. Recognition works on the device without an internet connection.
 
+## Try receipt import
+
+Tap **Import receipt** → **Scan a receipt** → **Choose image**, then pick the [sample receipt](docs/GroceryGo_Sample_Receipt.jpg). The review should show eggs at $3.29, bananas at $0.87 and pasta at $1.49. Three selected lines total $5.65. Tap **Edit item** to change a line or uncheck it to skip it. Tap **Add selected items** when ready.
+
+Use a clear, straight-on image with product names and two-decimal prices. The importer looks for recognizable product rows and skips common total, tax, discount and payment rows. It may miss unusual layouts, weight-based offers or abbreviations. Check the names and prices on the review screen before saving.
+
 ## How it works
 
 | Layer | Role |
 | --- | --- |
-| Compose and Navigation | Material 3 layouts, a scrollable list, editable forms and three destinations. Editing reuses the Add Item form. |
+| Compose and Navigation | Material 3 layouts, a scrollable list, editable forms and receipt review. Editing reuses the Add Item form. |
 | ViewModel | Exposes observable UI state and runs database writes in coroutines. |
-| Repository and Room | Store groceries and a trip budget on the device. The v1 to v2 migration adds the budget table and preserves the original list. |
+| Repository and Room | Store groceries, aisles, favorite prices and a trip budget. Database upgrades preserve the original list and suggest aisles for existing groceries. |
 | Input validation | Validates whole quantities and prices with up to two decimals. Unit prices are kept as integer cents and the total sums quantity × unit price across all items. |
-| Photo scanning | Converts a selected or captured image to text with ML Kit and uses conservative parsing to propose one unit price. |
+| Photo scanning | Converts a selected or captured image to text with ML Kit and uses conservative parsing to propose a unit price or a batch of receipt drafts. |
 
-Prices come from manual entry or a scanned tag you review. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
+Prices come from manual entry or a photo you review. The estimate excludes tax and discounts. Clearing app storage or uninstalling the app removes its local data.
 
 ## Verification
 
-The December 14 build passed all 10 JVM tests. All 9 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery, the Home scan shortcut and on-device recognition of a sample price tag.
+The December 14 build passed all 13 JVM tests. All 13 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery, the Home scan shortcut aisles, favorites and on-device recognition of sample price-tag and receipt images.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 

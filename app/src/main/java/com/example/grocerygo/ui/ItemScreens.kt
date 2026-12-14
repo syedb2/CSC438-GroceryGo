@@ -10,11 +10,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
+import com.example.grocerygo.data.Aisle
 import com.example.grocerygo.data.GroceryItem
 import com.example.grocerygo.data.MAX_GROCERY_QUANTITY
 import com.example.grocerygo.data.MIN_GROCERY_QUANTITY
@@ -36,17 +38,21 @@ fun ItemPage(title: String, busy: Boolean, onBack: () -> Unit, content: @Composa
 }
 
 @Composable
-fun AddItemScreen(busy: Boolean, openScanner: Boolean, onBack: () -> Unit, onSave: (ItemInput) -> Unit) {
+fun AddItemScreen(
+    busy: Boolean, initial: ItemInput, openScanner: Boolean,
+    onBack: () -> Unit, onSave: (ItemInput) -> Unit
+) {
     ItemPage(stringResource(R.string.add_item), busy, onBack) {
         Text(stringResource(R.string.add_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ItemForm(busy = busy, saveLabel = stringResource(R.string.save_item), allowScan = true, openScanner = openScanner, onSave = onSave)
+        ItemForm(initial = initial, busy = busy, saveLabel = stringResource(R.string.save_item), allowScan = true, openScanner = openScanner, onSave = onSave)
     }
 }
 
 @Composable
 fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, busy: Boolean, onBack: () -> Unit,
                   onSave: (ItemInput, () -> Unit) -> Unit, onPurchased: (Boolean) -> Unit,
-                  onAdjustQuantity: (Int) -> Unit, onDelete: () -> Unit) {
+                  onAdjustQuantity: (Int) -> Unit, starred: Boolean, onFavorite: (Boolean) -> Unit,
+                  onDelete: () -> Unit) {
     var editing by rememberSaveable(item?.id) { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = editing && !busy) { editing = false }
@@ -64,7 +70,18 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, bus
         } else {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(item.name, style = MaterialTheme.typography.headlineMedium)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, style = MaterialTheme.typography.headlineMedium)
+                            Text(stringResource(Aisle.fromKey(item.aisle).label), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        val favoriteLabel = stringResource(if (starred) R.string.unstar_item else R.string.star_item)
+                        IconToggleButton(checked = starred, onCheckedChange = onFavorite, enabled = !busy,
+                            modifier = Modifier.semantics { contentDescription = favoriteLabel }) {
+                            Text(if (starred) "★" else "☆", modifier = Modifier.clearAndSetSemantics {},
+                                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineSmall)
+                        }
+                    }
                     HorizontalDivider()
                     QuantityStepper(item.quantity, busy, onAdjustQuantity)
                     DetailRow(stringResource(R.string.unit_price), money(item.priceCents))
@@ -78,7 +95,8 @@ fun DetailsScreen(item: GroceryItem?, loading: Boolean, loadFailed: Boolean, bus
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.purchased), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = item.purchased, onCheckedChange = onPurchased, enabled = !busy)
+                Switch(checked = item.purchased, onCheckedChange = onPurchased, enabled = !busy,
+                    modifier = Modifier.testTag("item-purchased"))
             }
             Button(onClick = { editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.edit_item))

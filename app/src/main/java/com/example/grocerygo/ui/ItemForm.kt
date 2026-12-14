@@ -14,6 +14,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
+import com.example.grocerygo.data.Aisle
 
 @Composable
 fun ItemForm(
@@ -27,10 +28,11 @@ fun ItemForm(
     var name by rememberSaveable { mutableStateOf(initial.name) }
     var quantity by rememberSaveable { mutableStateOf(initial.quantity) }
     var price by rememberSaveable { mutableStateOf(initial.price) }
+    var aisle by rememberSaveable { mutableStateOf(initial.aisle) }
     var attempted by rememberSaveable { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     val fieldsEnabled = !busy && !scanning
-    val input = ItemInput(name, quantity, price)
+    val input = ItemInput(name, quantity, price, aisle)
     val focusManager = LocalFocusManager.current
     val submit = {
         attempted = true
@@ -42,7 +44,10 @@ fun ItemForm(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (allowScan) {
             PriceTagScanner(disabled = busy, openPickerOnEntry = openScanner, onProcessing = { scanning = it }) { suggestion ->
-                suggestion.name?.let { name = it }
+                suggestion.name?.let {
+                    if (name != it) aisle = null
+                    name = it
+                }
                 suggestion.price?.let { price = it }
                 attempted = false
             }
@@ -72,6 +77,7 @@ fun ItemForm(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().testTag("price"))
+        AislePicker(input.suggestedAisle, fieldsEnabled, suggested = aisle == null && name.isNotBlank()) { aisle = it }
         if (input.isValid) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                 Text(stringResource(R.string.item_total, money(input.toItem().totalCents)),

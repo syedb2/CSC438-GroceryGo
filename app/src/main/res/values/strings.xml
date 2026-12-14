@@ -77,4 +77,34 @@
     <string name="delete_title">Delete this item?</string>
     <string name="delete_message">Remove %1$s from your grocery list?</string>
     <string name="delete_confirm">Delete</string>
+    <string name="favorites">Favorites</string>
+    <string name="favorites_empty">Open an item and tap its star to save it for a future trip.</string>
+    <string name="favorites_hint">Choose a staple to start a new item with its last saved price.</string>
+    <string name="star_item">Add to favorites</string>
+    <string name="unstar_item">Remove from favorites</string>
+    <string name="aisles">Aisles</string>
+    <string name="item_aisle">Aisle: %1$s</string>
+    <string name="suggested_aisle">Suggested aisle: %1$s</string>
+    <string name="aisle_produce">Produce</string>
+    <string name="aisle_dairy">Dairy</string>
+    <string name="aisle_bakery">Bakery</string>
+    <string name="aisle_pantry">Pantry</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_other">Other</string>
+    <string name="import_receipt">Import receipt</string>
+    <string name="scan_receipt">Scan a receipt</string>
+    <string name="scanning_receipt">Reading receipt on this device…</string>
+    <string name="receipt_photo_hint">Photograph a flat, well-lit receipt or pick a photo. Keep the item names and prices in frame.</string>
+    <string name="receipt_no_items">No clear item prices found. Try a sharper photo with the item names and prices visible.</string>
+    <string name="receipt_review">Review the detected items before adding them. Uncheck lines to skip them.</string>
+    <plurals name="receipt_review_subtitle">
+        <item quantity="one">%1$d selected · %2$s</item>
+        <item quantity="other">%1$d selected · %2$s</item>
+    </plurals>
+    <string name="receipt_item_label">Item %1$d</string>
+    <string name="receipt_add_items">Add selected items</string>
+    <string name="receipt_invalid">Check item details</string>
+    <string name="receipt_done_editing">Done</string>
+    <string name="favorite_price_details">%1$s · %2$s</string>
+    <string name="remove_named_favorite">Remove %1$s from favorites</string>
 </resources>

@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.grocerygo.R
+import com.example.grocerygo.data.Aisle
+import com.example.grocerygo.data.FavoriteGrocery
 import com.example.grocerygo.data.GroceryItem
 import java.util.Locale
 
@@ -59,6 +61,9 @@ fun HomeScreen(
     busy: Boolean,
     onAdd: (Boolean) -> Unit,
     onDetails: (Int) -> Unit,
+    onFavorite: (FavoriteGrocery) -> Unit = {},
+    onReceipt: () -> Unit = {},
+    onRemoveFavorite: (String) -> Unit = {},
     onPurchased: (GroceryItem, Boolean) -> Unit,
     onBudget: (Long?, () -> Unit) -> Unit,
     onNextTrip: (() -> Unit) -> Unit,
@@ -69,6 +74,8 @@ fun HomeScreen(
 ) {
     var editingBudget by rememberSaveable { mutableStateOf(false) }
     var confirmingNextTrip by rememberSaveable { mutableStateOf(false) }
+    var showFavorites by rememberSaveable { mutableStateOf(false) }
+    var groupAisles by rememberSaveable { mutableStateOf(false) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var sort by rememberSaveable { mutableStateOf(GrocerySort.Newest) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -174,6 +181,19 @@ fun HomeScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 style = MaterialTheme.typography.headlineSmall
                             )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = { showFavorites = true }, enabled = !busy,
+                                    modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.favorites))
+                                }
+                                FilledTonalButton(onClick = {
+                                    filter = GroceryFilter.All
+                                    search = ""
+                                    onReceipt()
+                                }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.import_receipt))
+                                }
+                            }
                             if (state.items.isNotEmpty()) {
                                 OutlinedTextField(
                                     value = search,
@@ -194,6 +214,8 @@ fun HomeScreen(
                                             label = { Text(stringResource(option.label)) }
                                         )
                                     }
+                                    FilterChip(selected = groupAisles, onClick = { groupAisles = !groupAisles },
+                                        label = { Text(stringResource(R.string.aisles)) })
                                     Box {
                                         val sortLabel = stringResource(sort.label)
                                         TextButton(
@@ -239,11 +261,32 @@ fun HomeScreen(
                             }
                         }
                     }
-                    items(visibleItems, key = { it.id }) { item ->
-                        GroceryRow(item, busy, { onDetails(item.id) }, { onPurchased(item, it) })
+                    val groups = if (groupAisles) {
+                        val byAisle = visibleItems.groupBy { Aisle.fromKey(it.aisle) }
+                        Aisle.entries.mapNotNull { aisle -> byAisle[aisle]?.let { aisle to it } }
+                    } else {
+                        listOf(null to visibleItems)
+                    }
+                    groups.forEach { (aisle, groceries) ->
+                        if (aisle != null) item("aisle_${aisle.name}") {
+                            Text(stringResource(aisle.label),
+                                modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                                color = colors.primary, style = MaterialTheme.typography.titleMedium)
+                        }
+                        items(groceries, key = { it.id }) { grocery ->
+                            GroceryRow(grocery, busy, { onDetails(grocery.id) }, { onPurchased(grocery, it) })
+                        }
                     }
                 }
             }
+        }
+    }
+    if (showFavorites) {
+        FavoritesDialog(state.favorites, busy, onDismiss = { showFavorites = false }, onRemoveFavorite) {
+            showFavorites = false
+            filter = GroceryFilter.All
+            search = ""
+            onFavorite(it)
         }
     }
     if (editingBudget) {

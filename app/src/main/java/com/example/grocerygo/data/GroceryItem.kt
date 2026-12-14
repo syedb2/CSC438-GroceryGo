@@ -1,5 +1,6 @@
 package com.example.grocerygo.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,7 +14,8 @@ data class GroceryItem(
     val quantity: Int,
     // Integer cents keep prices exact: $3.25 is stored as 325.
     val priceCents: Long,
-    val purchased: Boolean = false
+    val purchased: Boolean = false,
+    @ColumnInfo(defaultValue = "'OTHER'") val aisle: String = Aisle.OTHER.name
 ) {
     val totalCents: Long get() = quantity * priceCents
 }
