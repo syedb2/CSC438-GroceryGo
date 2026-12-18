@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.grocerygo.data.FavoriteGrocery
 import com.example.grocerygo.data.GroceryItem
 import com.example.grocerygo.data.GroceryRepository
+import com.example.grocerygo.data.Purchase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -17,7 +18,8 @@ data class GroceryUiState(
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
     val budgetCents: Long? = null,
-    val favorites: List<FavoriteGrocery> = emptyList()
+    val favorites: List<FavoriteGrocery> = emptyList(),
+    val history: List<Purchase> = emptyList()
 ) {
     val totalCents: Long get() = items.sumOf { it.totalCents }
     val purchasedCount: Int get() = items.count { it.purchased }
@@ -26,9 +28,9 @@ data class GroceryUiState(
 
 class GroceryViewModel(private val repository: GroceryRepository) : ViewModel() {
     val uiState = combine(
-        repository.getAllItems(), repository.getBudget(), repository.getFavorites()
-    ) { items, budget, favorites ->
-        GroceryUiState(items = items, loading = false, budgetCents = budget, favorites = favorites)
+        repository.getAllItems(), repository.getBudget(), repository.getFavorites(), repository.getHistory()
+    ) { items, budget, favorites, history ->
+        GroceryUiState(items = items, loading = false, budgetCents = budget, favorites = favorites, history = history)
     }
         .catch { emit(GroceryUiState(loading = false, loadFailed = true)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GroceryUiState())

@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [GroceryItem::class, TripBudget::class, FavoriteGrocery::class], version = 3, exportSchema = false)
+@Database(entities = [GroceryItem::class, TripBudget::class, FavoriteGrocery::class, Purchase::class], version = 4, exportSchema = false)
 abstract class GroceryDatabase : RoomDatabase() {
     abstract fun groceryDao(): GroceryDao
 
@@ -33,12 +33,18 @@ abstract class GroceryDatabase : RoomDatabase() {
             }
         }
 
+        val Migration3To4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS purchase_history (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, quantity INTEGER NOT NULL, priceCents INTEGER NOT NULL, aisle TEXT NOT NULL, purchasedAt INTEGER NOT NULL)")
+            }
+        }
+
         @Volatile private var instance: GroceryDatabase? = null
 
         fun getDatabase(context: Context): GroceryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, GroceryDatabase::class.java, "grocerygo.db"
-            ).addMigrations(Migration1To2, Migration2To3).build().also { instance = it }
+            ).addMigrations(Migration1To2, Migration2To3, Migration3To4).build().also { instance = it }
         }
     }
 }

@@ -1,7 +1,9 @@
-# GroceryGo 2.5
+# GroceryGo 2.6
 
 GroceryGo is an offline Android app for planning a grocery trip, tracking what is in the cart and seeing the expected total. Built for CSC 438 Mobile Application Development at the College of Staten Island.
 
+- Create an optional device-local profile with a username and password, sign in or sign out from Account, or continue as a guest before creating a profile. Credentials use a salted password hash; the profile and existing shopping data stay on this device.
+- Open Purchase history to see checked-off items from the current trip and dated snapshots from earlier trips. Tap Add again to review the quantity and last unit price before adding a new unchecked item.
 - Add groceries with a name, quantity and unit price in US dollars.
 - Tap **Aisles** to group the list by Produce, Dairy, Bakery, Pantry, Frozen, and Other. To change the suggested aisle, choose another in the Add or Edit form.
 - Star a grocery in Item Details. Tap **Favorites** on Home to start an editable draft with the last saved price. Removing a grocery leaves its favorite available.
@@ -12,7 +14,7 @@ GroceryGo is an offline Android app for planning a grocery trip, tracking what i
 - Switch between **All**, **To buy** and **Purchased**. The trip total covers the full list in every view.
 - Search by item name and sort by newest, name, or highest item total. Search and status filters work together with sorting.
 - Compare the estimate to a saved budget and see the dollar value of the items still to buy. Share the checklist through Android’s share sheet.
-- After checking off groceries, choose **Next trip** to reuse the list. Confirming clears the checkmarks and keeps the items, prices, quantities, and budget.
+- After checking off groceries, choose **Next trip** to reuse the list. Confirming saves checked-off items to purchase history, clears the checkmarks and keeps the items, prices, quantities, and budget.
 - Close and reopen the app to find the saved list and purchased status.
 
 GroceryGo follows the system light or dark theme.
@@ -24,7 +26,7 @@ GroceryGo follows the system light or dark theme.
 1. Clone this repository or extract the source ZIP. Open the `GroceryGo` directory containing `settings.gradle.kts`.
 2. Install Android SDK **37.0** and build tools **36.0.0** in SDK Manager. Use a Java 25 Gradle JDK or let Gradle resolve its configured Java 25 toolchain. The wrapper downloads Gradle 9.6.0.
 3. Sync the project. Start an emulator or connect an Android device running API 24 or newer, then run the `app` configuration.
-4. A fresh install opens with an empty list. GroceryGo runs without an account, an API key or the Android internet permission.
+4. A fresh install opens the account screen. Create a local account or continue as a guest to start with an empty list. GroceryGo requires no API key or Android internet permission.
 
 From the project directory on macOS or Linux:
 
@@ -53,7 +55,7 @@ Use a clear, straight-on image with product names and two-decimal prices. The im
 | --- | --- |
 | Compose and Navigation | Material 3 layouts, a scrollable list, editable forms and receipt review. Editing reuses the Add Item form. |
 | ViewModel | Exposes observable UI state and runs database writes in coroutines. |
-| Repository and Room | Store groceries, aisles, favorite prices and a trip budget. Database upgrades preserve the original list and suggest aisles for existing groceries. |
+| Repository and Room | Store groceries, aisles, favorite prices, a trip budget and purchase history. Database upgrades preserve the original list and suggest aisles for existing groceries. |
 | Input validation | Validates whole quantities and prices with up to two decimals. Unit prices are kept as integer cents and the total sums quantity × unit price across all items. |
 | Photo scanning | Converts a selected or captured image to text with ML Kit and uses conservative parsing to propose a unit price or a batch of receipt drafts. |
 
@@ -61,7 +63,9 @@ Prices come from manual entry or a photo you review. The estimate excludes tax a
 
 ## Verification
 
-The December 14 build passed all 13 JVM tests. All 13 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery, the Home scan shortcut aisles, favorites and on-device recognition of sample price-tag and receipt images.
+The December 17 v2.6 build passed all 13 JVM tests and 14 instrumented tests on the Android API 37 emulator. Lint reported zero errors and 18 warnings. Manual emulator verification covered profile creation, rejecting an incorrect password, sign-in, sign-out, archiving a purchase in the next-trip flow, and re-adding an archived grocery.
+
+The December 14 v2.5 build passed all 13 JVM tests. All 13 instrumented tests passed on Android API 28 and API 37 emulators. Android lint reported zero errors and 14 warnings. The instrumented suite covers the shopping flow, filters, the trip budget, Room persistence, the database migration, sorting, resetting the trip, quantity adjustment, deletion recovery, the Home scan shortcut aisles, favorites and on-device recognition of sample price-tag and receipt images.
 
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 

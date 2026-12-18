@@ -69,6 +69,18 @@ interface GroceryDao {
         return item
     }
 
+    @Query("SELECT * FROM purchase_history ORDER BY purchasedAt DESC, id DESC")
+    fun getHistory(): Flow<List<Purchase>>
+
+    @Query("INSERT INTO purchase_history (name, quantity, priceCents, aisle, purchasedAt) SELECT name, quantity, priceCents, aisle, :time FROM grocery_items WHERE purchased = 1")
+    suspend fun archivePurchased(time: Long)
+
+    @Transaction
+    suspend fun completeTrip(time: Long) {
+        archivePurchased(time)
+        resetPurchased()
+    }
+
     @Query("UPDATE grocery_items SET purchased = 0 WHERE purchased = 1")
     suspend fun resetPurchased()
 

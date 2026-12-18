@@ -7,6 +7,7 @@ interface GroceryRepository {
     fun getAllItems(): Flow<List<GroceryItem>>
     fun getBudget(): Flow<Long?>
     fun getFavorites(): Flow<List<FavoriteGrocery>>
+    fun getHistory(): Flow<List<Purchase>>
     suspend fun setFavorite(item: GroceryItem, starred: Boolean)
     suspend fun removeFavorite(key: String)
     suspend fun insertAll(items: List<GroceryItem>)
@@ -27,6 +28,7 @@ class OfflineGroceryRepository(private val dao: GroceryDao) : GroceryRepository 
         if (cents == null) dao.clearBudget() else dao.setBudget(TripBudget(cents))
     }
     override fun getFavorites() = dao.getFavorites()
+    override fun getHistory() = dao.getHistory()
     override suspend fun setFavorite(item: GroceryItem, starred: Boolean) {
         val key = favoriteKey(item.name)
         if (starred) dao.putFavorite(FavoriteGrocery(key, item.name, item.priceCents, item.aisle))
@@ -40,5 +42,5 @@ class OfflineGroceryRepository(private val dao: GroceryDao) : GroceryRepository 
     override suspend fun adjustQuantity(id: Int, amount: Int) = dao.adjustQuantity(id, amount)
     override suspend fun delete(id: Int) = dao.deleteForUndo(id)
     override suspend fun setPurchased(id: Int, purchased: Boolean) = dao.setPurchased(id, purchased)
-    override suspend fun resetPurchased() = dao.resetPurchased()
+    override suspend fun resetPurchased() = dao.completeTrip(System.currentTimeMillis())
 }

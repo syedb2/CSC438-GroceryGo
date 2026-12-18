@@ -28,7 +28,7 @@
     <string name="sort_cost">Highest item total</string>
     <string name="next_trip_action">Next trip</string>
     <string name="next_trip_title">Start the next trip?</string>
-    <string name="next_trip_explanation">Mark all groceries as still to buy. Your items, prices, quantities, and budget stay saved.</string>
+    <string name="next_trip_explanation">Save purchased groceries to purchase history, then mark all groceries as still to buy. Your list and budget stay saved.</string>
     <string name="next_trip_confirm">Start next trip</string>
     <string name="to_buy_cost">%1$s still to buy</string>
     <string name="filter_all">All</string>

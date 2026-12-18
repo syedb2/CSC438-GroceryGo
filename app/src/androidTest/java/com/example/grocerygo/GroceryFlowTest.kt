@@ -20,6 +20,9 @@ class GroceryFlowTest {
         val dao = GroceryDatabase.getDatabase(ui.activity).groceryDao()
         dao.getAllItems().first().forEach { dao.delete(it) }
         dao.clearBudget()
+        if (ui.onAllNodesWithText("Continue as guest").fetchSemanticsNodes().isNotEmpty()) {
+            ui.onNodeWithText("Continue as guest").performClick()
+        }
         dao.getFavorites().first().forEach { dao.removeFavorite(it.normalizedName) }
     }
 

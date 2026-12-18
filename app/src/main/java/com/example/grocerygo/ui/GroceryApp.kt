@@ -6,6 +6,9 @@ import com.example.grocerygo.data.favoriteKey
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
+import com.example.grocerygo.data.Aisle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -16,7 +19,11 @@ import androidx.navigation.navArgument
 import com.example.grocerygo.R
 
 @Composable
-fun GroceryApp(model: GroceryViewModel) {
+fun GroceryApp(model: GroceryViewModel, onAccount: () -> Unit = {}) {
+    var repurchase by rememberSaveable(stateSaver = listSaver<ItemInput, String>(
+        save = { listOf(it.name, it.quantity, it.price, it.suggestedAisle.name) },
+        restore = { ItemInput(it[0], it[1], it[2], Aisle.fromKey(it[3])) }
+    )) { mutableStateOf(ItemInput()) }
     val state by model.uiState.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     Column(Modifier.fillMaxSize()) {
@@ -35,6 +42,8 @@ fun GroceryApp(model: GroceryViewModel) {
                     },
                     onRemoveFavorite = model::removeFavorite,
                     onReceipt = { nav.navigate("receipt") { launchSingleTop = true } },
+                    onHistory = { nav.navigate("history") { launchSingleTop = true } },
+                    onAccount = onAccount,
                     onDetails = { nav.navigate("details/$it") { launchSingleTop = true } },
                     onPurchased = model::setPurchased, onBudget = model::setBudget,
                     onNextTrip = model::startNextTrip, writeFailed = model.writeFailed,
@@ -65,6 +74,17 @@ fun GroceryApp(model: GroceryViewModel) {
                 } else {
                     CircularProgressIndicator(Modifier.padding(20.dp))
                 }
+            }
+            composable("history") {
+                HistoryScreen(state, model.busy, onBack = { nav.popBackStack() }, onAddAgain = {
+                    repurchase = it
+                    nav.navigate("repurchase")
+                })
+            }
+            composable("repurchase") {
+                AddItemScreen(model.busy, initial = repurchase, openScanner = false,
+                    onBack = { nav.popBackStack() },
+                    onSave = { model.save(it) { nav.popBackStack() } })
             }
             composable("receipt") {
                 ReceiptScreen(model.busy, onBack = { nav.popBackStack() },

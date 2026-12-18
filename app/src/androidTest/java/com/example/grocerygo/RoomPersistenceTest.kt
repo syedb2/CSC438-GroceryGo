@@ -13,6 +13,27 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RoomPersistenceTest {
+    @Test fun completedTripsArchivePurchasedItemsAndCanBeReused() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, GroceryDatabase::class.java).build()
+        try {
+            val repo = OfflineGroceryRepository(db.groceryDao())
+            repo.insert(GroceryItem(name = "Milk", quantity = 2, priceCents = 325, purchased = true, aisle = "DAIRY"))
+            repo.insert(GroceryItem(name = "Bread", quantity = 1, priceCents = 250))
+            repo.resetPurchased()
+            val saved = repo.getHistory().first().single()
+            assertEquals("Milk", saved.name)
+            assertEquals(650L, saved.totalCents)
+            assertTrue(repo.getAllItems().first().none { it.purchased })
+            repo.resetPurchased()
+            assertEquals(1, repo.getHistory().first().size)
+            repo.insert(saved.toGrocery())
+            assertEquals(2, repo.getAllItems().first().count { it.name == "Milk" })
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun favoritesPersistAfterRemovalAndBatchImportRefreshesThePrice() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, GroceryDatabase::class.java).build()
@@ -48,7 +69,7 @@ class RoomPersistenceTest {
             legacy.version = 1
         }
         fun open() = Room.databaseBuilder(context, GroceryDatabase::class.java, file)
-            .addMigrations(GroceryDatabase.Migration1To2, GroceryDatabase.Migration2To3)
+            .addMigrations(GroceryDatabase.Migration1To2, GroceryDatabase.Migration2To3, GroceryDatabase.Migration3To4)
             .build()
 
         var db = open()

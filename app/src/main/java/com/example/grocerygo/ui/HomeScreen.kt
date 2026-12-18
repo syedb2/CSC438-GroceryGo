@@ -63,6 +63,8 @@ fun HomeScreen(
     onDetails: (Int) -> Unit,
     onFavorite: (FavoriteGrocery) -> Unit = {},
     onReceipt: () -> Unit = {},
+    onHistory: () -> Unit = {},
+    onAccount: () -> Unit = {},
     onRemoveFavorite: (String) -> Unit = {},
     onPurchased: (GroceryItem, Boolean) -> Unit,
     onBudget: (Long?, () -> Unit) -> Unit,
@@ -192,6 +194,18 @@ fun HomeScreen(
                                     onReceipt()
                                 }, enabled = !busy, modifier = Modifier.weight(1f)) {
                                     Text(stringResource(R.string.import_receipt))
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = {
+                                    filter = GroceryFilter.All
+                                    search = ""
+                                    onHistory()
+                                }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                                    Text("Purchase history")
+                                }
+                                OutlinedButton(onClick = onAccount, enabled = !busy, modifier = Modifier.weight(1f)) {
+                                    Text("Account")
                                 }
                             }
                             if (state.items.isNotEmpty()) {
