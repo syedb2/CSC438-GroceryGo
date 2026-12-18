@@ -70,5 +70,5 @@ The December 14 v2.5 build passed all 13 JVM tests. All 13 instrumented tests pa
 The app’s grocery bag artwork was generated with ImageGen and is bundled in `app/src/main/res/drawable-nodpi/grocery_bag.webp`. The prompt called for an isolated kraft paper bag with a lemon, leafy greens, a slender baguette and a coral apple, photographed at a three-quarter angle with warm studio light against a transparent background.
 
 ## Team
-h
-Danial Sheikh and Syed Wajid Bukhari report equal contributions. AI assistance was used for implementation, testing support and presentation preparation.
+
+Danial Sheikh and Syed Wajid Bukhari report equal contributions.
